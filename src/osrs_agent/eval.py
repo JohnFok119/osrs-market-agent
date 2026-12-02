@@ -57,14 +57,17 @@ def render(rows: list[dict]) -> str:
 def main() -> int:
     from osrs_agent.agent import ask, build_agent, default_model
     from osrs_agent.prices import FixturePriceSource
+    from osrs_agent.trace import TraceHandler
 
     entries = load_questions()
     rows = []
+    run = uuid.uuid4().hex[:8]
     for e in entries:
         agent = build_agent(default_model(), FixturePriceSource(FIXTURE_DIR))
+        trace = TraceHandler(dir=OUT_PATH.parent / "eval", run_id=f"{run}-q{e['id']}")
         try:
             answer = ask(agent, e["question"], thread_id=str(uuid.uuid4()),
-                         decide=lambda _: False)
+                         callbacks=[trace], decide=lambda _: False)
         except Exception as exc:  # a crash is a failed question, not a crashed eval
             print(f"question {e['id']} raised {exc!r}", file=sys.stderr)
             answer = None

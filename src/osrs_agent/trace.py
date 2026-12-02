@@ -24,7 +24,11 @@ class TraceHandler(BaseCallbackHandler):
         self._write("chat_model_start", messages=len(messages[0]) if messages else 0)
 
     def on_llm_end(self, response, **kwargs):
-        self._write("llm_end", generations=len(response.generations))
+        gens = [g for batch in response.generations for g in batch]
+        msg = getattr(gens[0], "message", None) if gens else None
+        self._write("llm_end", generations=len(gens),
+                    text=getattr(msg, "content", None) if msg is not None else None,
+                    tool_calls=getattr(msg, "tool_calls", None) if msg is not None else None)
 
     def on_tool_start(self, serialized, input_str, **kwargs):
         name = (serialized or {}).get("name") or kwargs.get("name")

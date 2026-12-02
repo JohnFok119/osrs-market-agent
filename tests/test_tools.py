@@ -117,3 +117,36 @@ def test_plural_name_resolves_to_singular(tools):
     # "Runite bars" has no exact match; the trailing-s fallback finds "Runite bar" (id 2363)
     out = tools["find_item"].invoke({"name": "Runite bars"})
     assert out["id"] == 2363
+
+
+def test_not_found_suggestions_are_real_names_for_any_case(tools):
+    r = tools["find_item"].invoke({"name": "ABYSAL WHIP"})
+    assert r["error"] == "not found"
+    assert "Abyssal whip" in r["suggestions"]
+
+
+def test_top_margins_clamps_n(tools):
+    assert len(tools["top_margins"].invoke({"n": -1})) == 1
+    assert len(tools["top_margins"].invoke({"n": 0})) == 1
+    assert len(tools["top_margins"].invoke({"n": 1000})) <= 50
+
+
+def test_price_change_single_point_is_an_error(tools):
+    # item 22636 has a single timeseries point
+    name = next(m["name"] for m in FixturePriceSource(FIXTURE_DIR).mapping() if m["id"] == 22636)
+    assert tools["price_change"].invoke({"item": name}) == {"error": "no price history"}
+
+
+def test_price_change_zero_start_is_an_error(tmp_path):
+    class Src(FixturePriceSource):
+        def timeseries(self, item_id, lookback_days):
+            return [{"timestamp": 1, "avgHighPrice": 0, "avgLowPrice": 0},
+                    {"timestamp": 2, "avgHighPrice": 10, "avgLowPrice": 10}]
+
+    t = {x.name: x for x in make_tools(Src(FIXTURE_DIR), tmp_path / "wl.json")}
+    assert t["price_change"].invoke({"item": "Abyssal whip"}) == {"error": "no price history"}
+
+
+def test_price_change_caps_lookback(tools):
+    r = tools["price_change"].invoke({"item": "Abyssal whip", "lookback_days": 100000})
+    assert r["lookback_days"] == 365

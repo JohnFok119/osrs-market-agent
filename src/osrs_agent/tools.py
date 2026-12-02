@@ -28,10 +28,9 @@ def make_tools(source: PriceSource, watchlist_path: Path | None = None) -> list[
 
     def not_found(name: str) -> dict:
         names = [m["name"] for m in source.mapping()]
-        return {
-            "error": "not found",
-            "suggestions": difflib.get_close_matches(name, names, n=3, cutoff=0.0),
-        }
+        by_lower = {n.lower(): n for n in names}
+        close = difflib.get_close_matches(name.strip().lower(), list(by_lower), n=3, cutoff=0.0)
+        return {"error": "not found", "suggestions": [by_lower[c] for c in close]}
 
     @tool
     def find_item(name: str) -> dict:
@@ -95,6 +94,7 @@ def make_tools(source: PriceSource, watchlist_path: Path | None = None) -> list[
         """List the n items with the best flip margin (gp profit per item after tax).
         members: True for members-only items, False for free-to-play, omit for any.
         min_volume: only items traded at least this many times in the last hour."""
+        n = max(1, min(n, 50))
         latest = source.latest()
         hour = source.one_hour()
         rows = []
@@ -123,6 +123,7 @@ def make_tools(source: PriceSource, watchlist_path: Path | None = None) -> list[
         m = resolve(item)
         if m is None:
             return not_found(item)
+        lookback_days = max(1, min(lookback_days, 365))
 
         def price(pt: dict) -> float | None:
             hi, lo = pt.get("avgHighPrice"), pt.get("avgLowPrice")
@@ -131,7 +132,7 @@ def make_tools(source: PriceSource, watchlist_path: Path | None = None) -> list[
             return hi if hi is not None else lo
 
         prices = [p for p in map(price, source.timeseries(m["id"], lookback_days)) if p is not None]
-        if not prices:
+        if len(prices) < 2 or prices[0] == 0:
             return {"error": "no price history"}
         first, last = prices[0], prices[-1]
         return {

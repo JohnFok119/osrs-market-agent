@@ -1,7 +1,8 @@
 import json
 from types import SimpleNamespace as NS
 
-from osrs_agent.eval import load_questions, render, score, tool_ok, tools_from_trace
+from osrs_agent.eval import (load_questions, parse_only, render, score, tool_ok,
+                             tools_from_trace)
 
 FIELDS = {"id", "question", "expected", "answer_field", "arithmetic", "expected_tool"}
 
@@ -45,15 +46,36 @@ def test_score_none_answer_fails():
         assert not score({"answer_field": f, "expected": x}, None)
 
 
+def _row(i, passes=1, tool_passes=1, runs=1):
+    return {"id": i, "question": "q|x", "expected": 1, "got": 1, "passes": passes,
+            "tool_passes": tool_passes, "runs": runs}
+
+
 def test_render_all_pass():
-    rows = [{"id": i, "question": "q|x", "expected": 1, "got": 1, "passed": True,
-             "tools": ["flip_margin"], "tool_ok": i != 1}
-            for i in range(1, 11)]
+    rows = [_row(i, tool_passes=0 if i == 1 else 1) for i in range(1, 11)]
     out = render(rows)
     assert "Eval: 10/10" in out
-    assert "| # | question | expected | got | pass | tools | tool ok |" in out
+    assert "| # | question | expected | last got | pass rate | tools ok |" in out
     assert "Tools: 9/10" in out
-    assert "flip_margin" in out
+    assert "Runs: 1" in out
+    assert "| 1 | q/x | 1 | 1 | 1/1 | 0/1 |" in out
+
+
+def test_render_three_runs_one_failure_is_not_passed():
+    rows = [_row(i, runs=3, passes=3, tool_passes=3) for i in range(1, 10)]
+    rows.append(_row(10, runs=3, passes=2, tool_passes=3))
+    out = render(rows)
+    assert "| 10 | q/x | 1 | 1 | 2/3 | 3/3 |" in out
+    assert "Eval: 9/10" in out
+    assert "Tools: 10/10" in out
+    assert "Runs: 3" in out
+
+
+def test_parse_only():
+    assert parse_only(None) is None
+    assert parse_only("") is None
+    assert parse_only("3,8") == {3, 8}
+    assert parse_only(" 3, 8 ,") == {3, 8}
 
 
 def test_tool_ok():

@@ -1,6 +1,7 @@
 """Known-answer eval: ask the agent 10 questions with hand-worked answers."""
 from __future__ import annotations
 
+import json
 import sys
 import uuid
 from pathlib import Path
@@ -41,16 +42,39 @@ def score(entry: dict, answer) -> bool:
     return False
 
 
+def tool_ok(entry: dict, tools_called: list[str]) -> bool:
+    return entry["expected_tool"] in tools_called
+
+
+def tools_from_trace(path: Path) -> list[str]:
+    path = Path(path)
+    if not path.exists():
+        return []
+    tools = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        rec = json.loads(line)
+        if rec.get("event") == "tool_start" and rec.get("tool"):
+            tools.append(rec["tool"])
+    return tools
+
+
 def render(rows: list[dict]) -> str:
-    """rows: dicts with id, question, expected, got, passed."""
-    lines = ["| # | question | expected | got | pass |", "|---|---|---|---|---|"]
+    """rows: dicts with id, question, expected, got, passed, tools, tool_ok."""
+    lines = ["| # | question | expected | got | pass | tools | tool ok |",
+             "|---|---|---|---|---|---|---|"]
     for r in rows:
         mark = "yes" if r["passed"] else "NO"
         q = str(r["question"]).replace("|", "/")
-        lines.append(f"| {r['id']} | {q} | {r['expected']} | {r['got']} | {mark} |")
+        tmark = "yes" if r["tool_ok"] else "NO"
+        tools = ", ".join(r["tools"])
+        lines.append(f"| {r['id']} | {q} | {r['expected']} | {r['got']} | {mark} | {tools} | {tmark} |")
     passed = sum(1 for r in rows if r["passed"])
     lines.append("")
     lines.append(f"Eval: {passed}/{len(rows)}")
+    tool_passed = sum(1 for r in rows if r["tool_ok"])
+    lines.append(f"Tools: {tool_passed}/{len(rows)}")
     return "\n".join(lines)
 
 
@@ -71,9 +95,11 @@ def main() -> int:
         except Exception as exc:  # a crash is a failed question, not a crashed eval
             print(f"question {e['id']} raised {exc!r}", file=sys.stderr)
             answer = None
+        tools = tools_from_trace(trace.path)
         rows.append({
             "id": e["id"], "question": e["question"], "expected": e["expected"],
             "got": got_value(e, answer), "passed": score(e, answer),
+            "tools": tools, "tool_ok": tool_ok(e, tools),
         })
     table = render(rows)
     print(table)

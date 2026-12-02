@@ -1,50 +1,60 @@
 - id: 1
   question: "What is the flip margin of a Runite bar?"
+  expected_tool: flip_margin
   expected: -228
   answer_field: value_gp
   arithmetic: "buy=low 12187, sell=high 12203; tax=min(12203*2//100,5000000)=244; margin=12203-12187-244=-228"
 - id: 2
   question: "What is the flip margin of an Old school bond?"
+  expected_tool: flip_margin
   expected: 187726
   answer_field: value_gp
   arithmetic: "buy=low 11312274, sell=high 11500000; bond is tax exempt so tax=0; margin=11500000-11312274=187726"
 - id: 3
   question: "What is the flip margin of a Twisted bow?"
+  expected_tool: flip_margin
   expected: 2842370
   answer_field: value_gp
   arithmetic: "buy=low 1395255630, sell=high 1403098000; tax=min(1403098000*2//100=28061960,5000000)=5000000; margin=1403098000-1395255630-5000000=2842370"
 - id: 4
   question: "What is the flip margin of a Feather?"
+  expected_tool: flip_margin
   expected: 1
   answer_field: value_gp
   arithmetic: "buy=low 2, sell=high 3; sell<50 so tax=0; margin=3-2-0=1"
 - id: 5
   question: "What is the current instant-sell price of a Shark?"
+  expected_tool: get_latest_price
   expected: 720
   answer_field: value_gp
   arithmetic: "instant sell = what a seller gets right now = latest low = 720"
 - id: 6
   question: "How many Runite bars were traded in the last hour?"
+  expected_tool: get_volume
   expected: 52574
   answer_field: value_gp
   arithmetic: "1h highPriceVolume 11734 + lowPriceVolume 40840 = 52574"
 - id: 7
   question: "What are the top 3 members items by flip margin, counting only items with at least 100 trades in the last hour?"
+  expected_tool: top_margins
   expected: ["Shark", "Blood rune", "Saradomin brew(4)"]
   answer_field: items
   arithmetic: "members items with 1h volume >= 100, sorted by margin desc then name asc: Shark 739-720-14=5, Blood rune 319-309-6=4, Saradomin brew(4) 5835-5715-116=4, Steel cannonball 233-225-4=4 ties on 4 and sorts after Saradomin by name, so top 3 = Shark, Blood rune, Saradomin brew(4)"
 - id: 8
   question: "How much has the price of an Abyssal whip changed over the last 7 days, in percent to one decimal?"
+  expected_tool: price_change
   expected: -2.5
   answer_field: value_percent
   arithmetic: "last 8 daily points; first mid=(654363.61+642962.73)/2=648663.17, last mid=(639366.94+625679.86)/2=632523.40; (632523.40-648663.17)/648663.17*100=-2.488 -> -2.5"
 - id: 9
   question: "What is the ROI of flipping an Old school bond, in percent to one decimal?"
+  expected_tool: flip_margin
   expected: 1.7
   answer_field: value_percent
   arithmetic: "margin 187726 / buy 11312274 * 100 = 1.659 -> 1.7"
 - id: 10
   question: "How much profit would I make flipping a full buy limit of Runite bars?"
+  expected_tool: flip_margin
   expected: -2280000
   answer_field: value_gp
   arithmetic: "margin -228 * buy limit 10000 = -2280000"

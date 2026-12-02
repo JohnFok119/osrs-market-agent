@@ -1,8 +1,9 @@
+import json
 from types import SimpleNamespace as NS
 
-from osrs_agent.eval import load_questions, render, score
+from osrs_agent.eval import load_questions, render, score, tool_ok, tools_from_trace
 
-FIELDS = {"id", "question", "expected", "answer_field", "arithmetic"}
+FIELDS = {"id", "question", "expected", "answer_field", "arithmetic", "expected_tool"}
 
 
 def ans(**kw):
@@ -45,8 +46,33 @@ def test_score_none_answer_fails():
 
 
 def test_render_all_pass():
-    rows = [{"id": i, "question": "q|x", "expected": 1, "got": 1, "passed": True}
+    rows = [{"id": i, "question": "q|x", "expected": 1, "got": 1, "passed": True,
+             "tools": ["flip_margin"], "tool_ok": i != 1}
             for i in range(1, 11)]
     out = render(rows)
     assert "Eval: 10/10" in out
-    assert "| # | question | expected | got | pass |" in out
+    assert "| # | question | expected | got | pass | tools | tool ok |" in out
+    assert "Tools: 9/10" in out
+    assert "flip_margin" in out
+
+
+def test_tool_ok():
+    e = {"expected_tool": "flip_margin"}
+    assert tool_ok(e, ["get_latest_price", "flip_margin"])
+    assert not tool_ok(e, ["get_latest_price"])
+    assert not tool_ok(e, [])
+
+
+def test_tools_from_trace(tmp_path):
+    p = tmp_path / "t.jsonl"
+    events = [{"event": "llm_end"}, {"event": "tool_start", "tool": "get_volume"},
+              {"event": "tool_end"}]
+    p.write_text("\n".join(json.dumps(x) for x in events) + "\n", encoding="utf-8")
+    assert tools_from_trace(p) == ["get_volume"]
+    assert tools_from_trace(tmp_path / "missing.jsonl") == []
+
+
+def test_yaml_expected_tools_valid():
+    qs = load_questions()
+    assert all(q["expected_tool"] for q in qs)
+    assert [q["expected_tool"] for q in qs][:4] == ["flip_margin"] * 4

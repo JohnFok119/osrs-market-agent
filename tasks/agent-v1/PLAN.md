@@ -34,7 +34,7 @@ Approved by Johnny 2026-11-30 (pass bar 10 of 10, night runs yes). Johnny moved 
   - `trace.py`: `BaseCallbackHandler` subclass (`langchain_core.callbacks.base`) with `on_chat_model_start`, `on_llm_end`, `on_tool_start`, `on_tool_end`, writing to `traces/<run-id>.jsonl`; passed as `config={"callbacks": [handler]}`. The docs do not show callbacks on `create_agent`, so the first trace test proves it before anything relies on it.
   - Tests (fake model): approve path writes `watchlist.json`; reject path does not; cap hit ends the run cleanly; trace file has one line per tool call.
   - verify: `uv run pytest tests/test_guardrails.py tests/test_trace.py`.
-- [ ] **agent-v1-C6 Known-answer eval.**
+- [x] **agent-v1-C6 Known-answer eval.**
   - `tests/eval/questions.yaml`: 10 questions, each with `expected` (int or ordered list) and the hand arithmetic. Question shapes:
     1. flip margin of a normal item
     2. flip margin of a tax-exempt item
@@ -48,7 +48,7 @@ Approved by Johnny 2026-11-30 (pass bar 10 of 10, night runs yes). Johnny moved 
     10. profit from flipping a full buy limit of an item (two tools: margin x limit)
   - `osrs_agent/eval.py`: runs each question on the fixture source and the C1 model; prints a table (question, expected, got, pass); exit 0 only at 10 of 10. Off-topic and "buy it for me" refusals are checked in C5, not here.
   - verify: `uv run python -m osrs_agent.eval` exits 0.
-- [ ] **agent-v1-C7 README for the resume.**
+- [x] **agent-v1-C7 README for the resume.**
   - What it does, flow diagram (mermaid), the 10-question score table pasted from the last eval run, how to run, data credit to the OSRS Wiki Real-time Prices API.
   - verify: `uv run pytest` green and `README.md` contains the line `Eval: 10/10`.
 

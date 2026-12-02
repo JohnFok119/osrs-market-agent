@@ -98,3 +98,12 @@ def test_yaml_expected_tools_valid():
     qs = load_questions()
     assert all(q["expected_tool"] for q in qs)
     assert [q["expected_tool"] for q in qs][:4] == ["flip_margin"] * 4
+
+
+def test_score_requires_matching_kind():
+    e = {"answer_field": "value_gp", "expected": 5}
+    assert not score(e, ans(kind="refusal", value_gp=5))
+    e = {"answer_field": "value_percent", "expected": 1.0}
+    assert not score(e, ans(kind="number", value_percent=1.0))
+    e = {"answer_field": "items", "expected": ["a"]}
+    assert not score(e, ans(kind="refusal", items=["a"]))

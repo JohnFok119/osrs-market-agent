@@ -185,3 +185,39 @@ def test_fallback_gives_up_and_ask_returns_none():
     bad = {"kind": "number", "value_gp": None, "value_percent": None, "items": [], "summary": "x"}
     agent = build_agent(_text_model([bad, RuntimeError("boom")]), FixturePriceSource(FIXTURE_DIR))
     assert ask(agent, "margin of bond?", thread_id="t12") is None
+
+
+def _cli_out(monkeypatch, capsys, tmp_path, result):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(cli, "default_model", lambda: None)
+    monkeypatch.setattr(cli, "build_agent", lambda *a, **k: None)
+    monkeypatch.setattr(cli, "get_source", lambda: None)
+    monkeypatch.setattr(cli, "ask", lambda *a, **k: result)
+    assert cli.main(["q"]) == 0
+    return capsys.readouterr().out
+
+
+def _ma(**kw):
+    base = dict(value_gp=None, value_percent=None, items=[], summary="S")
+    base.update(kw)
+    return MarketAnswer(**base)
+
+
+def test_cli_prints_by_kind(monkeypatch, capsys, tmp_path):
+    out = _cli_out(monkeypatch, capsys, tmp_path, _ma(kind="percent", value_percent=-2.5))
+    assert out.splitlines() == ["S", "-2.5%"]
+    out = _cli_out(monkeypatch, capsys, tmp_path, _ma(kind="list", items=["Shark", "Bass"]))
+    assert out.splitlines() == ["S", "Shark, Bass"]
+    out = _cli_out(monkeypatch, capsys, tmp_path, _ma(kind="number", value_gp=1234))
+    assert out.splitlines() == ["S", "1,234 gp"]
+
+
+def test_cli_refusal_prints_summary_only(monkeypatch, capsys, tmp_path):
+    out = _cli_out(monkeypatch, capsys, tmp_path,
+                   _ma(kind="refusal", items=["Shark"], value_gp=5))
+    assert out.splitlines() == ["S"]
+
+
+def test_cli_no_answer(monkeypatch, capsys, tmp_path):
+    out = _cli_out(monkeypatch, capsys, tmp_path, None)
+    assert out.strip() == "No answer (the run stopped before a final answer)."

@@ -20,14 +20,14 @@ def main(argv: list[str] | None = None) -> int:
         decide=lambda req: input(f"Add {req['args'].get('item')} to watchlist? y/n ") == "y",
     )
     if answer is None:
-        print("No answer (step limit reached).")
+        print("No answer (the run stopped before a final answer).")
         return 0
     print(answer.summary)
-    if answer.value_gp is not None:
+    if answer.kind == "number" and answer.value_gp is not None:
         print(f"{answer.value_gp:,} gp")
-    elif answer.value_percent is not None:
+    elif answer.kind == "percent" and answer.value_percent is not None:
         print(f"{answer.value_percent}%")
-    elif answer.items:
+    elif answer.kind == "list":
         print(", ".join(answer.items))
     return 0
 

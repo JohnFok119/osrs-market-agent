@@ -9,14 +9,18 @@ from pathlib import Path
 
 import yaml
 
+from osrs_agent.prices import FIXTURE_DIR
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 QUESTIONS = REPO_ROOT / "tests" / "eval" / "questions.yaml"
-FIXTURE_DIR = REPO_ROOT / "tests" / "fixtures" / "snapshot"
 OUT_PATH = REPO_ROOT / "traces" / "eval-last.md"
 
 
 def load_questions(path: Path = QUESTIONS) -> list[dict]:
     return yaml.safe_load(Path(path).read_text(encoding="utf-8"))
+
+
+KIND_FOR_FIELD = {"value_gp": "number", "value_percent": "percent", "items": "list"}
 
 
 def got_value(entry: dict, answer):
@@ -30,6 +34,8 @@ def score(entry: dict, answer) -> bool:
     if got is None:
         return False
     field = entry["answer_field"]
+    if getattr(answer, "kind", None) != KIND_FOR_FIELD.get(field):
+        return False
     expected = entry["expected"]
     if field == "value_gp":
         return isinstance(got, int) and not isinstance(got, bool) and got == expected

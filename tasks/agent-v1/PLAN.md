@@ -72,3 +72,8 @@ Answered by Johnny 2026-11-30.
 - [x] Branch protection on `main`: `gh api repos/<owner>/osrs-market-agent/branches/main/protection` returns 200.
 - [x] Add the repo to `fleet\own-projects.json` so the push guard knows it.
 - [ ] Launch through `fleet\sail.ps1` so `FLEET_SHIP` is set.
+
+## After the finish line (Johnny, 2026-12-02)
+- [ ] PR #1 code review by a crew reviewer; fix what it finds.
+- [ ] qwen3 sampling per the Qwen3 card (temp 0.6, top_p 0.95, top_k 20, seed 42): decisions 2026-12-02.
+- [ ] Repeated-run eval (`--runs N`, per-question pass rate); re-run eval under a GPU lease, update README table.

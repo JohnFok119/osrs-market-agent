@@ -1,5 +1,7 @@
 import json
 
+from langgraph.checkpoint.memory import InMemorySaver
+
 from agent_helpers import wl_agent
 from fake_model import answer, call, script
 from osrs_agent.agent import ask
@@ -26,9 +28,21 @@ def test_reject_does_not_write(tmp_path):
     assert not wl.exists()
 
 
-def test_cap_ends_cleanly(tmp_path):
+def test_model_call_cap_ends_cleanly(tmp_path):
+    from langchain.agents import create_agent
+    from langchain.agents.middleware import ModelCallLimitMiddleware
+    from osrs_agent.agent import MarketAnswer
+    from osrs_agent.tools import make_tools
+    from langchain.agents.structured_output import ToolStrategy
+    from osrs_agent.prices import FIXTURE_DIR, FixturePriceSource
+
     model = script(*[[call("get_volume", item="Shark")] for _ in range(12)])
-    agent, _ = wl_agent(model, tmp_path)
+    # only the model-call limit is installed, so nothing else can stop the run
+    agent = create_agent(
+        model, tools=make_tools(FixturePriceSource(FIXTURE_DIR)),
+        response_format=ToolStrategy(MarketAnswer),
+        middleware=[ModelCallLimitMiddleware(run_limit=3, exit_behavior="end")],
+        checkpointer=InMemorySaver())
     calls = []
     orig = model._generate
 
@@ -37,8 +51,11 @@ def test_cap_ends_cleanly(tmp_path):
         return orig(*a, **k)
 
     object.__setattr__(model, "_generate", counting)
-    assert ask(agent, "volume?", thread_id="c") is None
-    assert 0 < len(calls) <= 8
+    res = agent.invoke({"messages": [{"role": "user", "content": "volume?"}]},
+                       {"configurable": {"thread_id": "c"}})
+    assert len(calls) == 3
+    assert res.get("structured_response") is None
+    assert "Model call limits exceeded" in res["messages"][-1].content
 
 
 def test_tool_cap_ends_cleanly(tmp_path):
@@ -50,5 +67,4 @@ def test_tool_cap_ends_cleanly(tmp_path):
     assert ask(agent, "volume?", thread_id="t", callbacks=[trace]) is None
     events = [json.loads(line) for line in trace.path.read_text().splitlines()]
     ran = [e for e in events if e["event"] == "tool_start"]
-    assert 0 < len(ran) <= 6
     assert len(ran) == 6

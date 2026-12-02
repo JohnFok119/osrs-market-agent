@@ -9,7 +9,8 @@ from uuid import uuid4
 
 from langchain.agents import create_agent
 from langchain.agents.middleware import (
-    AgentMiddleware, HumanInTheLoopMiddleware, ModelCallLimitMiddleware, ModelResponse)
+    AgentMiddleware, HumanInTheLoopMiddleware, ModelCallLimitMiddleware, ModelResponse,
+    ToolCallLimitMiddleware)
 from langchain.agents.structured_output import ToolStrategy
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
 from langgraph.checkpoint.memory import InMemorySaver
@@ -208,6 +209,7 @@ def build_agent(model, source, *, watchlist_path: Path | None = None, checkpoint
             ModelCallLimitMiddleware(run_limit=8, exit_behavior="end"),
             HumanInTheLoopMiddleware(
                 interrupt_on={"add_to_watchlist": {"allowed_decisions": ["approve", "reject"]}}),
+            ToolCallLimitMiddleware(run_limit=6, exit_behavior="end"),
             StructuredAnswerFallback(),
         ],
         checkpointer=checkpointer or InMemorySaver(),

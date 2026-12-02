@@ -39,3 +39,16 @@ def test_cap_ends_cleanly(tmp_path):
     object.__setattr__(model, "_generate", counting)
     assert ask(agent, "volume?", thread_id="c") is None
     assert 0 < len(calls) <= 8
+
+
+def test_tool_cap_ends_cleanly(tmp_path):
+    from osrs_agent.trace import TraceHandler
+
+    model = script(*[[call("get_volume", item="Shark")] for _ in range(10)])
+    agent, _ = wl_agent(model, tmp_path)
+    trace = TraceHandler(dir=tmp_path / "traces", run_id="cap")
+    assert ask(agent, "volume?", thread_id="t", callbacks=[trace]) is None
+    events = [json.loads(line) for line in trace.path.read_text().splitlines()]
+    ran = [e for e in events if e["event"] == "tool_start"]
+    assert 0 < len(ran) <= 6
+    assert len(ran) == 6

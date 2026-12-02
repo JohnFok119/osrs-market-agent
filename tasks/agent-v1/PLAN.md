@@ -17,7 +17,7 @@ Approved by Johnny 2026-11-30 (pass bar 10 of 10, night runs yes). Johnny moved 
   - `scripts/save_snapshot.py`: saves one snapshot, trimmed to the ~50 items the tests and eval use, into `tests/fixtures/snapshot/` with a `meta.json` (UTC time taken).
   - Must include: a normal item, a tax-exempt item, an item over 250M gp (tax cap), an item under 50 gp, members and free items, items with a null `high` or `low`.
   - verify: `uv run pytest tests/test_prices.py` (offline; one optional `-m live` test hits the real API once).
-- [ ] **agent-v1-C3 Tools + market math.**
+- [x] **agent-v1-C3 Tools + market math.**
   - `market.py` (pure functions): `ge_tax(sell, item_name)`, `flip_margin(buy, sell, name)`, `roi(...)`; exempt list in `market.py` with its OSRS Wiki source in a comment.
   - `tools.py`: `find_item(name)` (case-insensitive, closest match, returns id or "not found" with 3 suggestions), `get_latest_price`, `get_volume` (from `/1h` `highPriceVolume`/`lowPriceVolume`), `flip_margin`, `top_margins(n, members, min_volume)`, `price_change(item, lookback)`, `add_to_watchlist(item)`.
   - Tests use numbers worked out by hand from the snapshot, written into the test file with the arithmetic shown in a comment, never computed by the code under test.

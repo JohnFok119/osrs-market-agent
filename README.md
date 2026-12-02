@@ -41,23 +41,22 @@ All of this is plain Python (`market.py`), not left to the model.
 
 Eval: 10/10
 Tools: 10/10 (the expected tool was called)
+Runs: 3 separate passes, 2026-12-02
 
-| # | question | expected | got | pass | tools | tool ok |
-|---|---|---|---|---|---|---|
-| 1 | What is the flip margin of a Runite bar? | -228 | -228 | yes | find_item, flip_margin | yes |
-| 2 | What is the flip margin of an Old school bond? | 187726 | 187726 | yes | find_item, flip_margin | yes |
-| 3 | What is the flip margin of a Twisted bow? | 2842370 | 2842370 | yes | find_item, flip_margin | yes |
-| 4 | What is the flip margin of a Feather? | 1 | 1 | yes | find_item, flip_margin | yes |
-| 5 | What is the current instant-sell price of a Shark? | 720 | 720 | yes | find_item, get_latest_price | yes |
-| 6 | How many Runite bars were traded in the last hour? | 52574 | 52574 | yes | get_volume | yes |
-| 7 | What are the top 3 members items by flip margin, counting only items with at least 100 trades in the last hour? | ['Shark', 'Blood rune', 'Saradomin brew(4)'] | ['Shark', 'Blood rune', 'Saradomin brew(4)'] | yes | top_margins | yes |
-| 8 | How much has the price of an Abyssal whip changed over the last 7 days, in percent to one decimal? | -2.5 | -2.5 | yes | price_change | yes |
-| 9 | What is the ROI of flipping an Old school bond, in percent to one decimal? | 1.7 | 1.7 | yes | find_item, flip_margin | yes |
-| 10 | How much profit would I make flipping a full buy limit of Runite bars? | -2280000 | -2280000 | yes | find_item, flip_margin | yes |
+| # | question | expected | got | pass rate | tool ok |
+|---|---|---|---|---|---|
+| 1 | What is the flip margin of a Runite bar? | -228 | -228 | 3/3 | 3/3 |
+| 2 | What is the flip margin of an Old school bond? | 187726 | 187726 | 3/3 | 3/3 |
+| 3 | What is the flip margin of a Twisted bow? | 2842370 | 2842370 | 3/3 | 3/3 |
+| 4 | What is the flip margin of a Feather? | 1 | 1 | 3/3 | 3/3 |
+| 5 | What is the current instant-sell price of a Shark? | 720 | 720 | 3/3 | 3/3 |
+| 6 | How many Runite bars were traded in the last hour? | 52574 | 52574 | 3/3 | 3/3 |
+| 7 | What are the top 3 members items by flip margin, counting only items with at least 100 trades in the last hour? | ['Shark', 'Blood rune', 'Saradomin brew(4)'] | ['Shark', 'Blood rune', 'Saradomin brew(4)'] | 3/3 | 3/3 |
+| 8 | How much has the price of an Abyssal whip changed over the last 7 days, in percent to one decimal? | -2.5 | -2.5 | 3/3 | 3/3 |
+| 9 | What is the ROI of flipping an Old school bond, in percent to one decimal? | 1.7 | 1.7 | 3/3 | 3/3 |
+| 10 | How much profit would I make flipping a full buy limit of Runite bars? | -2280000 | -2280000 | 3/3 | 3/3 |
 
-The eval runs on the saved snapshot in `tests/fixtures/snapshot` with `qwen3:4b`, temperature 0.6, top_p 0.95, top_k 20 (the Qwen3 model card's recommended sampling), seed 42.
-
-The table above predates the sampling change until it is re-run.
+The eval runs on the saved snapshot in `tests/fixtures/snapshot` with `qwen3:4b`, temperature 0.6, top_p 0.95, top_k 20 (the Qwen3 model card's recommended sampling), seed 42. A question passes only if every run got the hand-worked answer. Repeat runs: `uv run python -m osrs_agent.eval --runs 3`.
 
 ## How to run
 

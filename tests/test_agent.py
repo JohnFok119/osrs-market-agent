@@ -1,0 +1,40 @@
+import sys
+
+from langchain_core.messages import ToolMessage
+
+from osrs_agent import cli
+from osrs_agent.agent import MarketAnswer, ask, build_agent
+from osrs_agent.prices import FIXTURE_DIR, FixturePriceSource
+from fake_model import answer, call, script
+
+
+def _fake():
+    return script(
+        [call("flip_margin", item="Old school bond")],
+        answer(kind="number", value_gp=187726, summary="The margin is 187726 gp."),
+    )
+
+
+def test_agent_runs_tool_and_answers():
+    agent = build_agent(_fake(), FixturePriceSource(FIXTURE_DIR))
+    cfg = {"configurable": {"thread_id": "t1"}}
+    res = agent.invoke({"messages": [{"role": "user", "content": "margin of bond?"}]}, cfg)
+    tool_msgs = [m for m in res["messages"] if isinstance(m, ToolMessage)
+                 and m.name == "flip_margin"]
+    assert tool_msgs and "187726" in tool_msgs[0].content
+    assert isinstance(res["structured_response"], MarketAnswer)
+    assert res["structured_response"].value_gp == 187726
+
+
+def test_ask_returns_answer():
+    agent = build_agent(_fake(), FixturePriceSource(FIXTURE_DIR))
+    a = ask(agent, "margin of bond?", thread_id="t2")
+    assert a.value_gp == 187726
+
+
+def test_cli_prints_exact_value(monkeypatch, capsys, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(cli, "default_model", _fake)
+    monkeypatch.setattr(cli, "get_source", lambda: FixturePriceSource(FIXTURE_DIR))
+    assert cli.main(["margin of bond?"]) == 0
+    assert "187,726 gp" in capsys.readouterr().out

@@ -29,3 +29,6 @@ markers = [
     "eval: known-answer eval on the local model (GPU)",
 ]
 addopts = "-m 'not live and not eval'"
+
+[project.scripts]
+osrs-agent = "osrs_agent.cli:main"

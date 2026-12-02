@@ -21,7 +21,8 @@ flowchart TD
 - `create_agent` with seven tools.
 - Structured output: `ToolStrategy` with a `MarketAnswer` schema.
 - Middleware:
-  - `ModelCallLimitMiddleware` (8 model calls per run).
+  - `ModelCallLimitMiddleware` (8 agent steps per run).
+  - `ToolCallLimitMiddleware` (6 tool calls per run).
   - `HumanInTheLoopMiddleware` with `InMemorySaver`: `add_to_watchlist` pauses for an interrupt and resumes on approve or reject.
   - A custom `StructuredAnswerFallback`: langchain-ollama ignores `tool_choice`, so this middleware retries empty or aborted turns and recovers tool calls the model wrote as text.
     It also parses inline JSON answers, and otherwise re-asks with Ollama `json_schema` constrained output.
@@ -39,7 +40,7 @@ All of this is plain Python (`market.py`), not left to the model.
 ## Eval
 
 Eval: 10/10
-Tools: 10/10 (the expected tool produced each answer)
+Tools: 10/10 (the expected tool was called)
 
 | # | question | expected | got | pass | tools | tool ok |
 |---|---|---|---|---|---|---|
@@ -68,7 +69,7 @@ uv sync
 uv run osrs-agent "What is the flip margin of an Old school bond?"
 ```
 
-By default it reads the saved snapshot. Set `OSRS_PRICE_SOURCE=live` to use live prices.
+By default it reads the saved snapshot. The default snapshot holds 47 items, so any other item answers "not found" unless you set `OSRS_PRICE_SOURCE=live` to use live prices.
 
 ```
 uv run pytest                      # offline tests

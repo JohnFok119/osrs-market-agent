@@ -70,6 +70,11 @@ def test_number_without_value_gp_is_invalid():
         MarketAnswer(kind="number", value_gp=None, value_percent=None, items=[], summary="x")
 
 
+def test_refusal_drops_filler_values():
+    a = MarketAnswer(kind="refusal", value_gp=0, value_percent=0.0, items=[], summary="Off topic.")
+    assert a.value_gp is None and a.value_percent is None
+
+
 def test_empty_first_turn_is_retried():
     steps = [AIMessage(content=""),
              AIMessage(content="", tool_calls=[call("flip_margin", item="Old school bond")]),

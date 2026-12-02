@@ -62,6 +62,9 @@ class MarketAnswer(BaseModel):
             raise ValueError("kind is percent but value_percent is missing")
         if self.kind == "list" and not self.items:
             raise ValueError("kind is list but items is empty")
+        if self.kind == "refusal":  # small models fill required fields with 0; a refusal has no value
+            self.value_gp = None
+            self.value_percent = None
         return self
 
 

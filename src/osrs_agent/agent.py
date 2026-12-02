@@ -113,6 +113,8 @@ def default_model():
     return ChatOllama(
         model=os.environ.get("OSRS_MODEL", config.MODEL),
         temperature=config.TEMPERATURE,
+        top_p=config.TOP_P,
+        top_k=config.TOP_K,
         seed=config.SEED,
         reasoning=None if reasoning is None else reasoning == "1",
     )

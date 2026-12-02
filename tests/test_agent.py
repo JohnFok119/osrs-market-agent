@@ -118,3 +118,12 @@ def test_text_answer_before_any_tool_is_retried_then_uses_tool():
     res = agent.invoke({"messages": [{"role": "user", "content": "margin of bond?"}]}, cfg)
     assert any(isinstance(m, ToolMessage) and m.name == "flip_margin" for m in res["messages"])
     assert res["structured_response"].value_gp == 187726
+
+
+def test_default_model_uses_recommended_sampling(monkeypatch):
+    from osrs_agent.agent import default_model
+
+    monkeypatch.delenv("OSRS_MODEL", raising=False)
+    monkeypatch.delenv("OSRS_REASONING", raising=False)
+    m = default_model()
+    assert (m.temperature, m.top_p, m.top_k, m.seed) == (0.6, 0.95, 20, 42)

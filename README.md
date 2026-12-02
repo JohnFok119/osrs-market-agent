@@ -54,7 +54,9 @@ Tools: 10/10 (the expected tool produced each answer)
 | 9 | What is the ROI of flipping an Old school bond, in percent to one decimal? | 1.7 | 1.7 | yes | find_item, flip_margin | yes |
 | 10 | How much profit would I make flipping a full buy limit of Runite bars? | -2280000 | -2280000 | yes | find_item, flip_margin | yes |
 
-The eval runs on the saved snapshot in `tests/fixtures/snapshot` with `qwen3:4b`, temperature 0, seed 42.
+The eval runs on the saved snapshot in `tests/fixtures/snapshot` with `qwen3:4b`, temperature 0.6, top_p 0.95, top_k 20 (the Qwen3 model card's recommended sampling), seed 42.
+
+The table above predates the sampling change until it is re-run.
 
 ## How to run
 

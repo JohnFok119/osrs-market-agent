@@ -1,7 +1,7 @@
 # agent-v1 plan: OSRS market analyst agent (LangChain)
 
 Design: `ARCHITECTURE.md`. Findings and decisions: `private\projects\osrs-market-agent\`.
-Approved by Johnny 2026-11-30 (pass bar 10 of 10, night runs yes). **No build before the weekly usage reset on Wednesday 2026-12-02.**
+Approved by Johnny 2026-11-30 (pass bar 10 of 10, night runs yes). Johnny moved the start to now (2026-12-01), before the usage reset.
 **Finish line:** `uv run pytest` is green AND `uv run python -m osrs_agent.eval` exits 0 (10 of 10 known answers on the local model).
 
 ## Chunks
@@ -65,10 +65,10 @@ Answered by Johnny 2026-11-30.
 - ping me for: C1 fails on every candidate model; an eval answer that disagrees with the hand arithmetic; done
 - milestones: none
 - cloud: not for this run (needs the local GPU and Ollama)
-- earliest sail: after the weekly usage reset on 2026-12-02
+- earliest sail: now (Johnny, 2026-12-01; was after the 2026-12-02 usage reset)
 
 ## Before the first sail (First Mate, with Johnny's go where marked)
-- [ ] `git init`, commit the plan files on `main`; create the **public** GitHub repo `osrs-market-agent` (Johnny chose public 2026-11-30) and push `main` (needs the session's push go).
-- [ ] Branch protection on `main`: `gh api repos/<owner>/osrs-market-agent/branches/main/protection` returns 200.
-- [ ] Add the repo to `fleet\own-projects.json` so the push guard knows it.
+- [x] `git init`, commit the plan files on `main`; create the **public** GitHub repo `osrs-market-agent` (Johnny chose public 2026-11-30) and push `main` (needs the session's push go).
+- [x] Branch protection on `main`: `gh api repos/<owner>/osrs-market-agent/branches/main/protection` returns 200.
+- [x] Add the repo to `fleet\own-projects.json` so the push guard knows it.
 - [ ] Launch through `fleet\sail.ps1` so `FLEET_SHIP` is set.

@@ -35,7 +35,7 @@ Rules:
   list the suggestions. Never guess another item.
 - Lists keep the order the tool returned.
 - Copy numbers exactly from tool results into your answer.
-- Answer shape: gp amounts and counts (margin, price, profit, volume) -> kind number with value_gp; percentages (ROI, price change) -> kind percent with value_percent; rankings -> kind list with items (item names only); not found, off-topic or trade requests -> kind refusal."""
+- """ + ANSWER_SHAPE
 
 
 class MarketAnswer(BaseModel):
@@ -135,7 +135,8 @@ class StructuredAnswerFallback(AgentMiddleware):
         empty_nudge = HumanMessage(
             "Use the tools to answer the question, then give your final answer.")
         no_tool_nudge = HumanMessage(
-            "You have not called any tool yet. Call the right tool first; never answer from memory.")
+            "If this is an OSRS Grand Exchange market question, call the right tool first and "
+            "never answer from memory. Otherwise answer with kind refusal.")
         tool_names = {n for t in request.tools
                       if (n := t.get("name") if isinstance(t, dict) else getattr(t, "name", None))
                       and n != "MarketAnswer"}
@@ -145,8 +146,8 @@ class StructuredAnswerFallback(AgentMiddleware):
             last = attempt == _MAX_TURN_RETRIES
             try:
                 response = handler(req)
-            except ResponseError:
-                if last:
+            except ResponseError as exc:
+                if "repeat" not in str(exc).lower() or last:
                     raise
                 req = req.override(messages=[*req.messages, empty_nudge])
                 continue

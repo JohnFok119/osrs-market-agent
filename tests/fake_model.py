@@ -47,11 +47,12 @@ class FlakyFakeModel(FakeModel):
     """Raises ollama.ResponseError on the first generation, then behaves like FakeModel."""
 
     failed: bool = False
+    error_text: str = "prediction aborted, token repeat limit reached"
 
     def _generate(self, *args, **kwargs):
         if not self.failed:
             self.failed = True
             from ollama import ResponseError
 
-            raise ResponseError("prediction aborted, token repeat limit reached")
+            raise ResponseError(self.error_text)
         return super()._generate(*args, **kwargs)

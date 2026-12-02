@@ -127,3 +127,61 @@ def test_default_model_uses_recommended_sampling(monkeypatch):
     monkeypatch.delenv("OSRS_REASONING", raising=False)
     m = default_model()
     assert (m.temperature, m.top_p, m.top_k, m.seed) == (0.6, 0.95, 20, 42)
+
+
+def test_response_error_other_than_repeat_is_raised_immediately():
+    from ollama import ResponseError
+
+    model = FlakyFakeModel(messages=iter([]), error_text="model 'x' not found")
+    agent = build_agent(model, FixturePriceSource(FIXTURE_DIR))
+    with pytest.raises(ResponseError):
+        ask(agent, "margin of bond?", thread_id="t9")
+
+
+def test_off_topic_refusal_survives_the_no_tool_nudge():
+    steps = [AIMessage(content="I only answer Grand Exchange questions."),
+             AIMessage(content="", tool_calls=answer(kind="refusal", summary="Off topic."))]
+    agent = build_agent(FakeModel(messages=iter(steps)), FixturePriceSource(FIXTURE_DIR))
+    cfg = {"configurable": {"thread_id": "t10"}}
+    res = agent.invoke({"messages": [{"role": "user", "content": "best pizza topping?"}]}, cfg)
+    assert res["structured_response"].kind == "refusal"
+    assert [m.name for m in res["messages"] if isinstance(m, ToolMessage)] == ["MarketAnswer"]
+
+
+class _SeqStructuredModel(FakeModel):
+    """with_structured_output returns/raises the next item of `outputs` on each invoke."""
+
+    outputs: list = []
+
+    def with_structured_output(self, schema, **kwargs):
+        from langchain_core.runnables import RunnableLambda
+
+        queue = list(self.outputs)
+
+        def run(_messages):
+            item = queue.pop(0)
+            if isinstance(item, Exception):
+                raise item
+            return item
+
+        return RunnableLambda(run)
+
+
+def _text_model(outputs):
+    steps = [AIMessage(content="", tool_calls=[call("flip_margin", item="Old school bond")]),
+             AIMessage(content="The margin is 187,726.")]
+    return _SeqStructuredModel(messages=iter(steps), outputs=outputs)
+
+
+def test_invalid_structured_answer_is_retried():
+    bad = {"kind": "number", "value_gp": None, "value_percent": None, "items": [], "summary": "x"}
+    good = MarketAnswer(kind="number", value_gp=187726, value_percent=None, items=[], summary="ok")
+    agent = build_agent(_text_model([bad, good]), FixturePriceSource(FIXTURE_DIR))
+    a = ask(agent, "margin of bond?", thread_id="t11")
+    assert a is not None and a.value_gp == 187726
+
+
+def test_fallback_gives_up_and_ask_returns_none():
+    bad = {"kind": "number", "value_gp": None, "value_percent": None, "items": [], "summary": "x"}
+    agent = build_agent(_text_model([bad, RuntimeError("boom")]), FixturePriceSource(FIXTURE_DIR))
+    assert ask(agent, "margin of bond?", thread_id="t12") is None

@@ -22,12 +22,12 @@ Approved by Johnny 2026-11-30 (pass bar 10 of 10, night runs yes). Johnny moved 
   - `tools.py`: `find_item(name)` (case-insensitive, closest match, returns id or "not found" with 3 suggestions), `get_latest_price`, `get_volume` (from `/1h` `highPriceVolume`/`lowPriceVolume`), `flip_margin`, `top_margins(n, members, min_volume)`, `price_change(item, lookback)`, `add_to_watchlist(item)`.
   - Tests use numbers worked out by hand from the snapshot, written into the test file with the arithmetic shown in a comment, never computed by the code under test.
   - verify: `uv run pytest tests/test_tools.py tests/test_market.py`.
-- [ ] **agent-v1-C4 Agent + structured answers + CLI.**
+- [x] **agent-v1-C4 Agent + structured answers + CLI.**
   - `agent.py`: `build_agent(model, source)` using `create_agent(model, tools, system_prompt, response_format=ToolStrategy(MarketAnswer))`. `MarketAnswer`: `kind` (number, list, refusal), `value_gp` (int or null), `items` (list of names), `summary` (one sentence).
   - `cli.py` + `[project.scripts] osrs-agent`: `uv run osrs-agent "question"` prints the summary and the exact value.
   - Fake-model tests: a `GenericFakeChatModel` subclass with `bind_tools` returning self, scripted tool call then answer; assert the tool ran and the structured answer carries the tool's number.
   - verify: `uv run pytest -m "not live and not eval"`.
-- [ ] **agent-v1-C5 Guardrails + approval + tracing.**
+- [x] **agent-v1-C5 Guardrails + approval + tracing.**
   - From `langchain.agents.middleware` (docs check 2026-11-30): `ModelCallLimitMiddleware(run_limit=8, exit_behavior="end")` and `HumanInTheLoopMiddleware(interrupt_on={"add_to_watchlist": {"allowed_decisions": ["approve", "reject"]}})`, with `checkpointer=InMemorySaver()` and a `thread_id` in every call's config.
   - Pause and resume: invoke with `version="v2"`, read `result.interrupts`; resume with `Command(resume={"decisions": [{"type": "approve"}]})` or `{"type": "reject", "message": ...}` (`from langgraph.types import Command`). The CLI asks "Add <item> to watchlist? y/n".
   - System prompt rules: market questions only, never claims to buy or sell, says "not found" instead of guessing an item.

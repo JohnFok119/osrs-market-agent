@@ -1,5 +1,7 @@
 import sys
 
+import pytest
+
 from langchain_core.messages import ToolMessage
 
 from osrs_agent import cli
@@ -48,3 +50,19 @@ def test_plain_text_final_turn_falls_back_to_structured_answer():
     agent = build_agent(fake, FixturePriceSource(FIXTURE_DIR))
     a = ask(agent, "margin of bond?", thread_id="t3")
     assert a is not None and a.value_gp == 187726
+
+
+def test_inline_tagged_answer_parsed_without_structured_call():
+    fake = script_text(
+        [call("flip_margin", item="Old school bond")],
+        '<MarketAnswer>\n{"kind": "number", "value_gp": "187726", "items": [], '
+        '"summary": "ok"}\n</MarketAnswer>',
+        None)  # structured=None would break if with_structured_output were used
+    agent = build_agent(fake, FixturePriceSource(FIXTURE_DIR))
+    a = ask(agent, "margin of bond?", thread_id="t4")
+    assert a is not None and a.value_gp == 187726
+
+
+def test_number_without_value_gp_is_invalid():
+    with pytest.raises(ValueError):
+        MarketAnswer(kind="number", summary="x")

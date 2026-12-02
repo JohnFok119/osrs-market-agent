@@ -1,6 +1,8 @@
 """The market agent: a create_agent graph with structured answers and guardrails."""
 from __future__ import annotations
 
+import json
+import re
 from pathlib import Path
 from typing import Any, Callable, Literal
 from uuid import uuid4
@@ -12,7 +14,7 @@ from langchain.agents.structured_output import ToolStrategy
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.types import Command
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from osrs_agent import config
 from osrs_agent.tools import make_tools
@@ -38,14 +40,44 @@ class MarketAnswer(BaseModel):
         "refusal when you cannot or will not answer")
     value_gp: int | None = Field(
         default=None,
-        description="gp amount, copied exactly from a tool result; never computed by you")
+        description="The exact whole-number answer copied from a tool result: a gp amount OR a count "
+        "such as trade volume. Required when kind is number.")
     value_percent: float | None = Field(
         default=None,
-        description="percentage, copied exactly from a tool result; never computed by you")
+        description="Required when kind is percent.")
     items: list[str] = Field(
         default_factory=list,
-        description="item names in the order the tool returned them (or suggestions on refusal)")
+        description="Required when kind is list. Item names in the order the tool returned them "
+        "(or suggestions on refusal).")
     summary: str = Field(description="one sentence answer")
+
+    @model_validator(mode="after")
+    def _required_field_present(self):
+        if self.kind == "number" and self.value_gp is None:
+            raise ValueError("kind is number but value_gp is missing")
+        if self.kind == "percent" and self.value_percent is None:
+            raise ValueError("kind is percent but value_percent is missing")
+        if self.kind == "list" and not self.items:
+            raise ValueError("kind is list but items is empty")
+        return self
+
+
+def _parse_inline(text: str) -> MarketAnswer | None:
+    """Try to read a MarketAnswer out of the model's plain-text reply."""
+    candidates = []
+    tagged = re.search(r"<MarketAnswer>(.*?)</MarketAnswer>", text, re.DOTALL)
+    if tagged:
+        candidates.append(tagged.group(1))
+    braces = re.search(r"\{.*\}", text, re.DOTALL)
+    if braces:
+        candidates.append(braces.group(0))
+    for cand in candidates:
+        try:
+            m = re.search(r"\{.*\}", cand, re.DOTALL)
+            return MarketAnswer.model_validate(json.loads(m.group(0) if m else cand))
+        except Exception:
+            continue
+    return None
 
 
 def default_model():
@@ -69,14 +101,24 @@ class StructuredAnswerFallback(AgentMiddleware):
         ai = response.result[-1]
         if not isinstance(ai, AIMessage) or ai.tool_calls:
             return response
-        system = SystemMessage(request.system_prompt or SYSTEM_PROMPT)
-        prompt = [system, *request.messages, ai, HumanMessage(
-            "Return your final answer as a MarketAnswer. "
-            "Copy numbers exactly from the tool results above.")]
-        parsed = request.model.with_structured_output(
-            MarketAnswer, method="json_schema").invoke(prompt)
-        if not isinstance(parsed, MarketAnswer):
-            parsed = MarketAnswer.model_validate(parsed)
+        text = ai.content if isinstance(ai.content, str) else str(ai.content)
+        parsed = _parse_inline(text)
+        if parsed is None:
+            system = SystemMessage(request.system_prompt or SYSTEM_PROMPT)
+            prompt = [system, *request.messages, ai, HumanMessage(
+                "Return your final answer as a MarketAnswer. "
+                "Copy numbers exactly from the tool results above.")]
+            structured = request.model.with_structured_output(MarketAnswer, method="json_schema")
+            for _attempt in range(2):
+                try:
+                    out = structured.invoke(prompt)
+                    parsed = out if isinstance(out, MarketAnswer) else MarketAnswer.model_validate(out)
+                    break
+                except Exception as exc:
+                    prompt = [*prompt, HumanMessage(
+                        f"Your answer was invalid: {exc}. Put the number in the right field.")]
+        if parsed is None:
+            return response
         call_id = f"fallback_{uuid4().hex[:12]}"
         tool_call = {"name": "MarketAnswer", "args": parsed.model_dump(), "id": call_id}
         return ModelResponse(

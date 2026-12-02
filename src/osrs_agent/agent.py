@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import Any, Callable, Literal
 
 from langchain.agents import create_agent
+from langchain.agents.middleware import HumanInTheLoopMiddleware, ModelCallLimitMiddleware
 from langchain.agents.structured_output import ToolStrategy
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.types import Command
@@ -56,6 +57,11 @@ def build_agent(model, source, *, watchlist_path: Path | None = None, checkpoint
         tools=make_tools(source, watchlist_path),
         system_prompt=SYSTEM_PROMPT,
         response_format=ToolStrategy(MarketAnswer),
+        middleware=[
+            ModelCallLimitMiddleware(run_limit=8, exit_behavior="end"),
+            HumanInTheLoopMiddleware(
+                interrupt_on={"add_to_watchlist": {"allowed_decisions": ["approve", "reject"]}}),
+        ],
         checkpointer=checkpointer or InMemorySaver(),
     )
 

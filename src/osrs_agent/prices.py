@@ -49,11 +49,16 @@ class LivePriceSource:
 
     def mapping(self) -> list[dict]:
         cache = self.cache_dir / "mapping.json"
-        if cache.exists() and time.time() - cache.stat().st_mtime < MAPPING_TTL_S:
-            return json.loads(cache.read_text(encoding="utf-8"))
+        try:
+            if time.time() - cache.stat().st_mtime < MAPPING_TTL_S:
+                return json.loads(cache.read_text(encoding="utf-8"))
+        except (OSError, ValueError):  # missing or corrupt cache: refetch
+            pass
         data = self._get("/mapping")
         self.cache_dir.mkdir(parents=True, exist_ok=True)
-        cache.write_text(json.dumps(data), encoding="utf-8")
+        tmp = cache.with_name(f"mapping.json.{os.getpid()}.tmp")
+        tmp.write_text(json.dumps(data), encoding="utf-8")
+        os.replace(tmp, cache)
         return data
 
     def latest(self) -> dict[int, dict]:

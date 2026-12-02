@@ -52,3 +52,52 @@ def test_default_source_is_fixture(monkeypatch):
 @pytest.mark.live
 def test_live_latest():
     assert len(LivePriceSource().latest()) > 1000
+
+
+def _live(tmp_path, handler):
+    import httpx
+
+    from osrs_agent.prices import BASE_URL
+
+    src = LivePriceSource(cache_dir=tmp_path / "cache")
+    src.client = httpx.Client(base_url=BASE_URL, transport=httpx.MockTransport(handler))
+    return src
+
+
+def test_live_latest_int_keys_and_timeseries_lookback(tmp_path):
+    import httpx
+
+    seen = []
+
+    def handler(request):
+        seen.append(request)
+        if request.url.path.endswith("/latest"):
+            return httpx.Response(200, json={"data": {"4151": {"high": 5, "low": 4}}})
+        pts = [{"timestamp": t, "avgHighPrice": 1, "avgLowPrice": 1} for t in (3, 1, 2, 4)]
+        return httpx.Response(200, json={"data": pts})
+
+    src = _live(tmp_path, handler)
+    assert list(src.latest()) == [4151]
+    pts = src.timeseries(4151, 2)
+    assert [p["timestamp"] for p in pts] == [2, 3, 4]
+    assert seen[-1].url.params["lookback"] == "1y"
+    assert seen[-1].url.params["id"] == "4151"
+
+
+def test_live_mapping_cache_reused_then_corrupt_refetched(tmp_path):
+    import httpx
+
+    hits = []
+
+    def handler(request):
+        hits.append(1)
+        return httpx.Response(200, json=[{"id": 1, "name": "X"}])
+
+    src = _live(tmp_path, handler)
+    assert src.mapping() == [{"id": 1, "name": "X"}]
+    assert src.mapping() == [{"id": 1, "name": "X"}]
+    assert len(hits) == 1
+    (tmp_path / "cache" / "mapping.json").write_text("{not json", encoding="utf-8")
+    assert src.mapping() == [{"id": 1, "name": "X"}]
+    assert len(hits) == 2
+    assert not list((tmp_path / "cache").glob("*.tmp"))

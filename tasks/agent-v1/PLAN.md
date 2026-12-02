@@ -6,7 +6,7 @@ Approved by Johnny 2026-11-30 (pass bar 10 of 10, night runs yes). Johnny moved 
 
 ## Chunks
 
-- [ ] **agent-v1-C1 Scaffold + model pick.**
+- [x] **agent-v1-C1 Scaffold + model pick.**
   - `uv init --package`, Python 3.11, pinned: langchain==1.5.2, langgraph==1.2.24, langchain-core==1.8.5, langchain-ollama==1.2.0, httpx, pytest. `.gitignore`: `.env`, `.venv/`, `traces/`, `watchlist.json`.
   - pytest markers `live` and `eval` registered in `pyproject.toml`; plain `uv run pytest` skips both unless asked (`-m live`, `-m eval`).
   - `tests/test_smoke.py -m live`: `create_agent` + `ChatOllama(temperature=0)` + one dummy tool `add(a, b)`; 3 questions, the tool must be called with the right numbers.

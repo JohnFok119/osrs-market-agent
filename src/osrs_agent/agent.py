@@ -20,6 +20,9 @@ from pydantic import BaseModel, Field, model_validator
 from osrs_agent import config
 from osrs_agent.tools import make_tools
 
+ANSWER_SHAPE = (
+    "Answer shape: gp amounts and counts (margin, price, profit, volume) -> kind number with value_gp; percentages (ROI, price change) -> kind percent with value_percent; rankings -> kind list with items (item names only); not found, off-topic or trade requests -> kind refusal.")
+
 SYSTEM_PROMPT = """You answer Old School RuneScape Grand Exchange market questions only.
 Rules:
 - Anything that is not an OSRS Grand Exchange market question: answer with kind "refusal".
@@ -30,7 +33,8 @@ Rules:
 - If find_item or any tool says "not found", answer kind "refusal", say the item was not found and
   list the suggestions. Never guess another item.
 - Lists keep the order the tool returned.
-- Copy numbers exactly from tool results into your answer."""
+- Copy numbers exactly from tool results into your answer.
+- Answer shape: gp amounts and counts (margin, price, profit, volume) -> kind number with value_gp; percentages (ROI, price change) -> kind percent with value_percent; rankings -> kind list with items (item names only); not found, off-topic or trade requests -> kind refusal."""
 
 
 class MarketAnswer(BaseModel):
@@ -61,6 +65,23 @@ class MarketAnswer(BaseModel):
         if self.kind == "list" and not self.items:
             raise ValueError("kind is list but items is empty")
         return self
+
+
+def _find_text_tool_call(text: str, tool_names: set[str]) -> dict | None:
+    """First JSON object in text that looks like a tool call for one of tool_names."""
+    decoder = json.JSONDecoder()
+    for m in re.finditer(r"\{", text):
+        try:
+            obj, _ = decoder.raw_decode(text[m.start():])
+        except ValueError:
+            continue
+        if not isinstance(obj, dict) or obj.get("name") not in tool_names:
+            continue
+        args = obj.get("arguments", obj.get("parameters"))
+        if isinstance(args, dict):
+            return {"name": obj["name"], "args": args,
+                    "id": f"recovered_{uuid4().hex[:12]}", "type": "tool_call"}
+    return None
 
 
 def _parse_inline(text: str) -> MarketAnswer | None:
@@ -131,12 +152,18 @@ class StructuredAnswerFallback(AgentMiddleware):
         if not isinstance(ai, AIMessage) or ai.tool_calls:
             return response
         text = ai.content if isinstance(ai.content, str) else str(ai.content)
+        tool_names = {n for t in request.tools
+                      if (n := t.get("name") if isinstance(t, dict) else getattr(t, "name", None))
+                      and n != "MarketAnswer"}
+        recovered = _find_text_tool_call(text, tool_names)
+        if recovered is not None:
+            return ModelResponse(result=[AIMessage(content="", tool_calls=[recovered])])
         parsed = _parse_inline(text)
         if parsed is None:
             system = SystemMessage(request.system_prompt or SYSTEM_PROMPT)
             prompt = [system, *request.messages, ai, HumanMessage(
                 "Return your final answer as a MarketAnswer. "
-                "Copy numbers exactly from the tool results above.")]
+                "Copy numbers exactly from the tool results above. " + ANSWER_SHAPE)]
             structured = request.model.with_structured_output(MarketAnswer, method="json_schema")
             for _attempt in range(2):
                 try:

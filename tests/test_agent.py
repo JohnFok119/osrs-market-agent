@@ -84,3 +84,18 @@ def test_response_error_is_retried():
     agent = build_agent(FlakyFakeModel(messages=iter(steps)), FixturePriceSource(FIXTURE_DIR))
     a = ask(agent, "margin of bond?", thread_id="t6")
     assert a is not None and a.value_gp == 187726
+
+
+def test_text_tool_call_is_recovered_and_run_for_real():
+    fake_text = ("```json\n"
+                 '{"name": "flip_margin", "arguments": {"item": "Old school bond"}}\n'
+                 "```\nResult: 1.2")
+    steps = [AIMessage(content=fake_text),
+             AIMessage(content="", tool_calls=answer(kind="number", value_gp=187726, summary="ok"))]
+    agent = build_agent(FakeModel(messages=iter(steps)), FixturePriceSource(FIXTURE_DIR))
+    cfg = {"configurable": {"thread_id": "t7"}}
+    res = agent.invoke({"messages": [{"role": "user", "content": "margin of bond?"}]}, cfg)
+    tool_msgs = [m for m in res["messages"] if isinstance(m, ToolMessage)
+                 and m.name == "flip_margin"]
+    assert tool_msgs and "187726" in tool_msgs[0].content
+    assert res["structured_response"].value_gp == 187726

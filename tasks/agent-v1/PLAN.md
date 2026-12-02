@@ -12,7 +12,7 @@ Approved by Johnny 2026-11-30 (pass bar 10 of 10, night runs yes). Johnny moved 
   - `tests/test_smoke.py -m live`: `create_agent` + `ChatOllama(temperature=0)` + one dummy tool `add(a, b)`; 3 questions, the tool must be called with the right numbers.
   - Candidates: installed `qwen2.5-coder:7b` plus up to two tools-capable models under 6 GB from ollama.com/search?c=tools. Keep the one that passes most; tie goes to the smaller. Record the pick in `src/osrs_agent/config.py` (`MODEL = ...`) and in decisions.
   - verify: `uv run pytest tests/test_smoke.py -m live` passes and `ollama show <model>` lists `tools`.
-- [ ] **agent-v1-C2 Price data + snapshot.**
+- [x] **agent-v1-C2 Price data + snapshot.**
   - `prices.py`: `PriceSource` protocol with `mapping()`, `latest()`, `one_hour()`, `timeseries(item_id, lookback)`. `LivePriceSource` (httpx, base `https://prices.runescape.wiki/api/v2/osrs`, User-Agent `osrs-market-agent-learning-project`, `/mapping` cached a day). `FixturePriceSource(dir)`.
   - `scripts/save_snapshot.py`: saves one snapshot, trimmed to the ~50 items the tests and eval use, into `tests/fixtures/snapshot/` with a `meta.json` (UTC time taken).
   - Must include: a normal item, a tax-exempt item, an item over 250M gp (tax cap), an item under 50 gp, members and free items, items with a null `high` or `low`.

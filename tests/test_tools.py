@@ -111,3 +111,9 @@ def test_watchlist_written_once(tools, tmp_path):
     assert tools["add_to_watchlist"].invoke({"item": "abyssal whip"}) == {"added": "Abyssal whip"}
     tools["add_to_watchlist"].invoke({"item": "Abyssal whip"})
     assert json.loads((tmp_path / "wl.json").read_text()) == ["Abyssal whip"]
+
+
+def test_plural_name_resolves_to_singular(tools):
+    # "Runite bars" has no exact match; the trailing-s fallback finds "Runite bar" (id 2363)
+    out = tools["find_item"].invoke({"name": "Runite bars"})
+    assert out["id"] == 2363

@@ -83,7 +83,15 @@ def _parse_inline(text: str) -> MarketAnswer | None:
 def default_model():
     from langchain_ollama import ChatOllama
 
-    return ChatOllama(model=config.MODEL, temperature=config.TEMPERATURE)
+    import os
+
+    reasoning = os.environ.get("OSRS_REASONING")
+    return ChatOllama(
+        model=os.environ.get("OSRS_MODEL", config.MODEL),
+        temperature=config.TEMPERATURE,
+        seed=config.SEED,
+        reasoning=None if reasoning is None else reasoning == "1",
+    )
 
 
 class StructuredAnswerFallback(AgentMiddleware):

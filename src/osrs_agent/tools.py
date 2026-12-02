@@ -19,6 +19,11 @@ def make_tools(source: PriceSource, watchlist_path: Path | None = None) -> list[
         for m in source.mapping():
             if m["name"].lower() == wanted:
                 return m
+        # plural fallback: "Runite bars" -> "Runite bar" (still an exact name match, not a guess)
+        if wanted.endswith("s"):
+            for m in source.mapping():
+                if m["name"].lower() == wanted[:-1]:
+                    return m
         return None
 
     def not_found(name: str) -> dict:

@@ -39,3 +39,17 @@ def script_text(first_step, text, structured) -> FakeModel:
 def answer(**args) -> list[dict]:
     args.setdefault("items", [])
     return [call("MarketAnswer", **args)]
+
+
+class FlakyFakeModel(FakeModel):
+    """Raises ollama.ResponseError on the first generation, then behaves like FakeModel."""
+
+    failed: bool = False
+
+    def _generate(self, *args, **kwargs):
+        if not self.failed:
+            self.failed = True
+            from ollama import ResponseError
+
+            raise ResponseError("prediction aborted, token repeat limit reached")
+        return super()._generate(*args, **kwargs)

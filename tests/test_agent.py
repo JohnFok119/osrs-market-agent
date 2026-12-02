@@ -7,7 +7,8 @@ from langchain_core.messages import ToolMessage
 from osrs_agent import cli
 from osrs_agent.agent import MarketAnswer, ask, build_agent
 from osrs_agent.prices import FIXTURE_DIR, FixturePriceSource
-from fake_model import answer, call, script, script_text
+from langchain_core.messages import AIMessage
+from fake_model import FakeModel, FlakyFakeModel, answer, call, script, script_text
 
 
 def _fake():
@@ -66,3 +67,20 @@ def test_inline_tagged_answer_parsed_without_structured_call():
 def test_number_without_value_gp_is_invalid():
     with pytest.raises(ValueError):
         MarketAnswer(kind="number", summary="x")
+
+
+def test_empty_first_turn_is_retried():
+    steps = [AIMessage(content=""),
+             AIMessage(content="", tool_calls=[call("flip_margin", item="Old school bond")]),
+             AIMessage(content="", tool_calls=answer(kind="number", value_gp=187726, summary="ok"))]
+    agent = build_agent(FakeModel(messages=iter(steps)), FixturePriceSource(FIXTURE_DIR))
+    a = ask(agent, "margin of bond?", thread_id="t5")
+    assert a is not None and a.value_gp == 187726
+
+
+def test_response_error_is_retried():
+    steps = [AIMessage(content="", tool_calls=[call("flip_margin", item="Old school bond")]),
+             AIMessage(content="", tool_calls=answer(kind="number", value_gp=187726, summary="ok"))]
+    agent = build_agent(FlakyFakeModel(messages=iter(steps)), FixturePriceSource(FIXTURE_DIR))
+    a = ask(agent, "margin of bond?", thread_id="t6")
+    assert a is not None and a.value_gp == 187726

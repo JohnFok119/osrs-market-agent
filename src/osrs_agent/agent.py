@@ -14,6 +14,7 @@ from langchain.agents.structured_output import ToolStrategy
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.types import Command
+from ollama import ResponseError
 from pydantic import BaseModel, Field, model_validator
 
 from osrs_agent import config
@@ -94,6 +95,9 @@ def default_model():
     )
 
 
+_MAX_TURN_RETRIES = 2
+
+
 class StructuredAnswerFallback(AgentMiddleware):
     """Force a MarketAnswer when the model answers in plain text.
 
@@ -103,7 +107,24 @@ class StructuredAnswerFallback(AgentMiddleware):
     """
 
     def wrap_model_call(self, request, handler):
-        response = handler(request)
+        nudge = HumanMessage("Use the tools to answer the question, then give your final answer.")
+        req = request
+        response = None
+        for attempt in range(_MAX_TURN_RETRIES + 1):
+            last = attempt == _MAX_TURN_RETRIES
+            try:
+                response = handler(req)
+            except ResponseError:
+                if last:
+                    raise
+                req = req.override(messages=[*req.messages, nudge])
+                continue
+            tail = response.result[-1] if response.result else None
+            empty = (response.structured_response is None and isinstance(tail, AIMessage)
+                     and not tail.tool_calls and not str(tail.content).strip())
+            if not empty or last:
+                break
+            req = req.override(messages=[*req.messages, nudge])
         if response.structured_response is not None or not response.result:
             return response
         ai = response.result[-1]

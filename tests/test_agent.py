@@ -5,7 +5,7 @@ from langchain_core.messages import ToolMessage
 from osrs_agent import cli
 from osrs_agent.agent import MarketAnswer, ask, build_agent
 from osrs_agent.prices import FIXTURE_DIR, FixturePriceSource
-from fake_model import answer, call, script
+from fake_model import answer, call, script, script_text
 
 
 def _fake():
@@ -38,3 +38,13 @@ def test_cli_prints_exact_value(monkeypatch, capsys, tmp_path):
     monkeypatch.setattr(cli, "get_source", lambda: FixturePriceSource(FIXTURE_DIR))
     assert cli.main(["margin of bond?"]) == 0
     assert "187,726 gp" in capsys.readouterr().out
+
+
+def test_plain_text_final_turn_falls_back_to_structured_answer():
+    fake = script_text(
+        [call("flip_margin", item="Old school bond")],
+        "The flip margin of an Old school bond is 187,726.",
+        MarketAnswer(kind="number", value_gp=187726, summary="The margin is 187726 gp."))
+    agent = build_agent(fake, FixturePriceSource(FIXTURE_DIR))
+    a = ask(agent, "margin of bond?", thread_id="t3")
+    assert a is not None and a.value_gp == 187726

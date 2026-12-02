@@ -8,8 +8,15 @@ _ids = count(1)
 
 
 class FakeModel(GenericFakeChatModel):
+    structured: object = None
+
     def bind_tools(self, tools, **kwargs):
         return self
+
+    def with_structured_output(self, schema, **kwargs):
+        from langchain_core.runnables import RunnableLambda
+
+        return RunnableLambda(lambda _messages: self.structured)
 
 
 def call(name: str, **args) -> dict:
@@ -19,6 +26,14 @@ def call(name: str, **args) -> dict:
 def script(*steps) -> FakeModel:
     """Each step is a list of tool-call dicts, one AIMessage per step."""
     return FakeModel(messages=iter([AIMessage(content="", tool_calls=list(s)) for s in steps]))
+
+
+def script_text(first_step, text, structured) -> FakeModel:
+    """One tool-call step, then a plain-text reply; with_structured_output returns `structured`."""
+    return FakeModel(
+        messages=iter([AIMessage(content="", tool_calls=list(first_step)),
+                       AIMessage(content=text)]),
+        structured=structured)
 
 
 def answer(**args) -> list[dict]:

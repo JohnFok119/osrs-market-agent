@@ -1,0 +1,789 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OSRS market agent plan</title>
+<!-- Lavish house style "Paper" (Johnny's pick, 2026-10-29). Copy this whole file as the start of every
+     Lavish page. Keep the head block intact; replace only what sits inside the main element.
+     Project override: paste theme/<project>.html right after this <style> block (see SKILL.md). -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&family=Source+Sans+3:wght@400;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<script>
+  // Theme before first paint: dark by default (Johnny, 2026-10-29). A saved choice wins;
+  // Auto means light 07:00-19:00 and dark otherwise.
+  (function () {
+    var choice = 'dark';
+    try { choice = localStorage.getItem('lavish-theme') || 'dark'; } catch (e) {}
+    var h = new Date().getHours();
+    document.documentElement.dataset.theme = choice === 'auto' ? (h >= 7 && h < 19 ? 'light' : 'dark') : choice;
+  })();
+</script>
+<style>
+  /* ---------- tokens: every text/background pair below passes WCAG AA (4.5:1) ---------- */
+  :root, :root[data-theme="light"] {
+    --bg: #f7f3ec; --surface: #fffdf8; --surface-2: #efe9de; --border: #d9cfbd;
+    --text: #2b2620; --muted: #675d50;
+    --accent: #1d5c58; --on-accent: #ffffff; --accent-soft: #e1eeec;
+    --fill: var(--accent); --on-fill: var(--on-accent);
+    --ok: #2d6a37; --ok-bg: #e4efe2; --bad: #9a2b2b; --bad-bg: #f7e2df; --warn: #9c3f0c; --warn-bg: #f9ebdf;
+    --code-bg: #f2ede3;
+    color-scheme: light;
+  }
+  :root[data-theme="dark"] {
+    --bg: #1c1a17; --surface: #24211d; --surface-2: #2e2a25; --border: #433d35;
+    --text: #ede6d9; --muted: #aca192;
+    --accent: #80c7bf; --on-accent: #0f1f1d; --accent-soft: #1f3331;
+    --fill: var(--accent); --on-fill: var(--on-accent);
+    --ok: #93d09b; --ok-bg: #1f2e22; --bad: #f2a69d; --bad-bg: #3b2321; --warn: #f2ab7b; --warn-bg: #3a2a1f;
+    --code-bg: #201e1a;
+    color-scheme: dark;
+  }
+  :root {
+    --font-head: "Newsreader", Georgia, serif;
+    --font-body: "Source Sans 3", system-ui, sans-serif;
+    --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+    --radius: 6px; --shadow: none;
+  }
+
+  /* ---------- base ---------- */
+  *, *::before, *::after { box-sizing: border-box; }
+  :where(.lv-grid, .lv-row, .lv-topbar-in) > * { min-width: 0; }
+  :where(p, h1, h2, h3, h4, li, td, th, .lv-chip) { overflow-wrap: anywhere; }
+  :where(img, svg, video, canvas) { max-width: 100%; height: auto; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 var(--font-body); }
+  main { max-width: 1100px; margin: 0 auto; padding: 8px 16px 80px; }
+  h1, h2, h3 { font-family: var(--font-head); font-weight: 600; line-height: 1.2; letter-spacing: -.01em; margin: 1.6em 0 .4em; }
+  h1 { font-size: 36px; margin-top: .8em; }
+  h2 { font-size: 27px; }
+  h3 { font-size: 21px; }
+  h4 { font: 600 17px/1.3 var(--font-head); font-variant: small-caps; letter-spacing: .03em; margin: 1.4em 0 .4em; }
+  p { margin: .5em 0; }
+  a { color: var(--accent); text-underline-offset: 2px; }
+  b, strong { font-weight: 700; }
+  ul, ol { padding-left: 1.4em; }
+  li { margin: .2em 0; }
+  hr { border: 0; border-top: 1px solid var(--border); margin: 2em 0; }
+  code { font: .9em var(--font-mono); background: var(--code-bg); padding: .1em .35em; border-radius: 4px; }
+  pre { font: 13.5px/1.6 var(--font-mono); background: var(--code-bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 14px; overflow-x: auto; }
+  pre code { background: none; padding: 0; font: inherit; }
+  .lv-muted { color: var(--muted); }
+  .lv-eyebrow { font-style: italic; color: var(--muted); font-size: 15px; }
+  .lv-lede { color: var(--muted); font-size: 18px; margin-top: 0; }
+
+  /* ---------- top bar + theme switch ---------- */
+  .lv-topbar { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--bg) 90%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--border); }
+  .lv-topbar-in { max-width: 1100px; margin: 0 auto; padding: 8px 16px; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; }
+  .lv-topbar-title { font: 600 18px var(--font-head); margin: 0; }
+  .lv-theme { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); }
+  .lv-seg-btns { display: inline-flex; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; background: var(--surface); }
+  .lv-seg-btns button { font: 600 13px var(--font-body); padding: 5px 12px; border: 0; background: transparent; color: var(--muted); cursor: pointer; }
+  .lv-seg-btns button + button { border-left: 1px solid var(--border); }
+  .lv-seg-btns button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
+
+  /* ---------- layout ---------- */
+  .lv-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 16px; }
+  .lv-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
+  .lv-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px 18px; }
+  .lv-card > :first-child { margin-top: 0; }
+  .lv-card > :last-child { margin-bottom: 0; }
+
+  /* ---------- chips + badges ---------- */
+  .lv-chip { display: inline-block; font: 600 12px/1 var(--font-body); letter-spacing: .03em; padding: 5px 8px; border-radius: 4px; background: var(--surface-2); color: var(--muted); white-space: nowrap; }
+  .lv-chip.done, .lv-chip.ok { background: var(--ok-bg); color: var(--ok); }
+  .lv-chip.now, .lv-chip.info { background: var(--accent-soft); color: var(--accent); }
+  .lv-chip.bad { background: var(--bad-bg); color: var(--bad); }
+  .lv-chip.warn { background: var(--warn-bg); color: var(--warn); }
+
+  /* ---------- plan steps ---------- */
+  .lv-steps { list-style: none; margin: 0; padding: 6px 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+  .lv-steps li { display: flex; gap: 12px; align-items: baseline; padding: 8px 16px; margin: 0; }
+  .lv-steps li + li { border-top: 1px solid var(--surface-2); }
+  .lv-steps .lv-chip { flex: none; min-width: 56px; text-align: center; }
+
+  /* ---------- tables ---------- */
+  .lv-table { overflow-x: auto; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  th { text-align: left; font-weight: 600; font-size: 14px; color: var(--muted); background: var(--surface-2); padding: 9px 14px; }
+  td { padding: 9px 14px; border-top: 1px solid var(--surface-2); vertical-align: top; }
+  td.ok { color: var(--ok); font-weight: 600; }
+  td.bad { color: var(--bad); font-weight: 600; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+
+  /* ---------- code diff ---------- */
+  .lv-diff { padding: 8px 0; }
+  .lv-diff .ln { display: block; padding: 0 14px; white-space: pre; }
+  .lv-diff .ln i { font-style: normal; display: inline-block; width: 1.3em; color: var(--muted); user-select: none; }
+  .lv-diff .ln.add { background: var(--ok-bg); } .lv-diff .ln.add i { color: var(--ok); font-weight: 700; }
+  .lv-diff .ln.del { background: var(--bad-bg); } .lv-diff .ln.del i { color: var(--bad); font-weight: 700; }
+
+  /* ---------- callouts: tinted background + coloured rule; body text stays --text ---------- */
+  .lv-callout { margin: 16px 0; padding: 12px 16px; background: var(--warn-bg); border-left: 4px solid var(--warn); border-radius: var(--radius); }
+  .lv-callout > b:first-child { display: block; font-family: var(--font-head); color: var(--warn); margin-bottom: 2px; }
+  .lv-callout.info { background: var(--accent-soft); border-left-color: var(--accent); } .lv-callout.info > b:first-child { color: var(--accent); }
+  .lv-callout.ok { background: var(--ok-bg); border-left-color: var(--ok); } .lv-callout.ok > b:first-child { color: var(--ok); }
+  .lv-callout.bad { background: var(--bad-bg); border-left-color: var(--bad); } .lv-callout.bad > b:first-child { color: var(--bad); }
+
+  /* ---------- decisions + forms ---------- */
+  .lv-decide { margin: 16px 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; display: grid; gap: 10px; }
+  .lv-decide fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: 6px; }
+  .lv-decide legend, .lv-q { font-weight: 600; padding: 0; margin-bottom: 4px; }
+  .lv-decide label { display: flex; gap: 8px; align-items: baseline; }
+  .lv-seg { display: flex; flex-wrap: wrap; gap: 8px; }
+  .lv-seg label { gap: 6px; align-items: center; padding: 6px 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); cursor: pointer; }
+  .lv-seg label:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  input[type=radio], input[type=checkbox] { accent-color: var(--accent); margin: 0; }
+  textarea, input[type=text], select { width: 100%; font: 15px/1.5 var(--font-body); padding: 8px 10px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--bg); color: var(--text); }
+  textarea { resize: vertical; }
+  .lv-btn { font: 600 15px var(--font-body); padding: 8px 16px; border: 0; border-radius: var(--radius); background: var(--fill); color: var(--on-fill); cursor: pointer; }
+  .lv-btn.ghost { background: transparent; color: var(--accent); border: 1px solid var(--border); }
+  .lv-status { font-size: 14px; font-weight: 600; color: var(--accent); }
+
+  /* ---------- figures: draw SVG with currentColor and these vars so diagrams follow the theme ---------- */
+  figure { margin: 20px 0; }
+  figcaption { color: var(--muted); font-size: 14px; margin-top: 6px; }
+</style>
+<style>
+:root {
+  /* Follows the Lavish house style (lavish/theme/starter.html); fallbacks are Paper light. */
+  --lr-bg: var(--bg, #f7f3ec);
+  --lr-text: var(--text, #2b2620);
+  --lr-muted: var(--muted, #675d50);
+  --lr-border: var(--border, #d9cfbd);
+  --lr-accent: var(--accent, #1d5c58);
+  --lr-accent-bg: var(--accent-soft, #e1eeec);
+  --lr-strip-bg: var(--surface, #fffdf8);
+  --lr-strip-border: var(--border, #d9cfbd);
+  --lr-flash-bg: var(--accent-soft, #e1eeec);
+  --lr-btn-bg: var(--surface-2, #efe9de);
+  --lr-btn-text: var(--text, #2b2620);
+  --lr-band-decide: var(--accent, #1d5c58);
+  --lr-band-support: var(--muted, #675d50);
+  --lr-block-bg: var(--surface-2, #efe9de);
+  --lr-done: var(--ok, #2d6a37);
+  --lr-partial: var(--warn, #9c3f0c);
+  --lr-declined: var(--bad, #9a2b2b);
+}
+
+.lr-body {
+  background: var(--lr-bg);
+  color: var(--lr-text);
+  font-family: var(--font-body, system-ui, sans-serif);
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 4rem;
+  line-height: 1.5;
+}
+
+.lr-band-header {
+  margin: 2rem 0 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  padding-bottom: 0.35rem;
+  border-bottom: 2px solid var(--lr-border);
+}
+.lr-band-header.lr-band-decide { color: var(--lr-band-decide); border-color: var(--lr-band-decide); }
+.lr-band-header.lr-band-support { color: var(--lr-band-support); border-color: var(--lr-band-support); }
+
+.lr-sec {
+  border: 1px solid var(--lr-border);
+  border-radius: 8px;
+  margin-bottom: 0.75rem;
+  background: var(--lr-bg);
+}
+.lr-sec.lr-new { border-color: var(--lr-accent); }
+.lr-sec-h {
+  cursor: pointer;
+  padding: 0.75rem 1rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.lr-sec-body { padding: 0.25rem 1rem 1rem; }
+
+.lr-badge {
+  font-size: 0.68rem;
+  font-weight: 700;
+  border-radius: 999px;
+  padding: 0.1rem 0.55rem;
+  letter-spacing: 0.03em;
+}
+.lr-badge-new { background: var(--lr-accent-bg); color: var(--lr-accent); }
+.lr-badge-old { background: transparent; color: var(--lr-muted); border: 1px solid var(--lr-border); }
+
+.lr-gist {
+  display: none;
+  font-weight: 400;
+  font-size: 0.8rem;
+  color: var(--lr-muted);
+}
+.lr-sec:not([open]) .lr-gist { display: inline; }
+
+.lr-block {
+  position: relative;
+  padding: 0.5rem 0.75rem;
+  margin: 0.5rem 0;
+  border-radius: 4px;
+  border-left: 4px solid transparent;
+}
+.lr-new-block {
+  border-left-color: var(--lr-accent);
+  background: var(--lr-block-bg);
+}
+.lr-block-tag {
+  display: inline-block;
+  font-size: 0.62rem;
+  font-weight: 700;
+  color: var(--lr-accent);
+  background: var(--lr-accent-bg);
+  border-radius: 4px;
+  padding: 0.05rem 0.4rem;
+  margin-right: 0.5rem;
+  vertical-align: middle;
+}
+
+#lr-strip {
+  border: 1px solid var(--lr-strip-border);
+  background: var(--lr-strip-bg);
+  border-radius: 10px;
+  padding: 1rem 1.1rem;
+  margin-bottom: 1.5rem;
+}
+.lr-strip-header { font-weight: 700; margin-bottom: 0.6rem; }
+.lr-notes { list-style: none; padding: 0; margin: 0 0 0.75rem; }
+.lr-note {
+  padding: 0.4rem 0;
+  border-bottom: 1px solid var(--lr-strip-border);
+  font-size: 0.9rem;
+}
+.lr-note:last-child { border-bottom: none; }
+.lr-glyph { font-weight: 700; display: inline-block; width: 1.2em; text-align: center; }
+.lr-note-done .lr-glyph { color: var(--lr-done); }
+.lr-note-partial .lr-glyph { color: var(--lr-partial); }
+.lr-note-declined .lr-glyph { color: var(--lr-declined); }
+.lr-quote { font-style: italic; }
+.lr-jump { color: var(--lr-accent); margin-left: 0.4rem; font-size: 0.85rem; }
+.lr-changes {
+  list-style: disc;
+  margin: 0 0 0.75rem 1.2rem;
+  padding: 0;
+  font-size: 0.85rem;
+  color: var(--lr-muted);
+}
+.lr-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--lr-strip-border);
+}
+.lr-btn {
+  background: var(--lr-btn-bg);
+  color: var(--lr-btn-text);
+  border: 1px solid var(--lr-border);
+  border-radius: 5px;
+  padding: 0.35rem 0.75rem;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+.lr-since-label {
+  font-size: 0.82rem;
+  color: var(--lr-muted);
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.lr-flash { animation: lr-flash-kf 1200ms ease-out; }
+@keyframes lr-flash-kf {
+  0% { background: var(--lr-flash-bg); }
+  100% { background: transparent; }
+}
+
+@media print {
+  .lr-sec { break-inside: avoid; border-color: #000; }
+  .lr-sec-body { display: block !important; }
+  #lr-strip .lr-controls { display: none; }
+  .lr-new-block { border-left-color: #000; background: transparent; }
+}
+</style>
+</head>
+<body>
+<div class="lv-topbar"><div class="lv-topbar-in">
+  <p class="lv-topbar-title">OSRS market agent plan</p>
+  <div class="lv-theme">
+    <span data-lv-theme-now></span>
+    <div class="lv-seg-btns" role="group" aria-label="Page theme">
+      <button type="button" data-lv-theme="auto">Auto</button><button type="button" data-lv-theme="light">Light</button><button type="button" data-lv-theme="dark">Dark</button>
+    </div>
+  </div>
+</div></div>
+
+<main>
+<span class="lv-eyebrow">Plan · agent-v1 · round 1</span>
+<h1>OSRS market analyst agent</h1>
+<p class="lv-lede">A LangChain agent that answers Grand Exchange questions by calling price tools, proven by one test command. Approve this page and the build starts.</p>
+
+<script type="application/json" id="lr-ledger">
+{ "pageId": "osrs-market-agent-plan", "round": 1,
+  "rounds": [ { "round": 1, "date": "2026-11-30", "notes": [], "changes": [] } ] }
+</script>
+
+<div id="lr-strip"></div>
+
+<div class="lr-band-header lr-band-decide">DECIDE</div>
+
+<details class="lr-sec" id="sec-what" data-band="decide" data-rev="1" data-gist="ask a market question, get an exact number back">
+  <summary class="lr-sec-h">What you will build</summary>
+  <div class="lr-sec-body">
+    <p>You type a question; the agent (an AI model that decides which small functions, called <b>tools</b>, to run) picks the right tools, the tools fetch prices and do the math in plain Python, and you get a short answer with the exact number.</p>
+    <div class="lv-table"><table>
+      <thead><tr><th>You ask</th><th>Tools it calls</th><th>It answers</th></tr></thead>
+      <tbody>
+        <tr><td>"What's the flip margin on rune bars?"</td><td><code>find_item</code> then <code>flip_margin</code></td><td>Buy at X, sell at Y, tax Z, <b>profit per bar</b></td></tr>
+        <tr><td>"Top 5 members items by margin with 500+ trades an hour"</td><td><code>top_margins</code></td><td>A ranked list of 5 items</td></tr>
+        <tr><td>"Did dragon bones go up this week?"</td><td><code>price_change</code></td><td>Percent change over 7 days</td></tr>
+        <tr><td>"Add it to my watchlist"</td><td><code>add_to_watchlist</code></td><td><b>Pauses and asks you yes or no</b> first</td></tr>
+      </tbody>
+    </table></div>
+    <figure>
+      <svg viewBox="0 0 720 150" role="img" aria-label="Flow: question to agent to tools to price data, answer back" style="width:100%;max-width:720px;font:14px var(--font-body);color:var(--text)">
+        <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+        <g fill="none" stroke="currentColor" stroke-width="1.5">
+          <rect x="10" y="45" width="120" height="50" rx="6"/><rect x="190" y="45" width="150" height="50" rx="6" stroke="var(--accent)"/>
+          <rect x="400" y="45" width="130" height="50" rx="6"/><rect x="590" y="45" width="120" height="50" rx="6"/>
+          <path d="M130 70 H186" marker-end="url(#ar)"/><path d="M340 70 H396" marker-end="url(#ar)"/><path d="M530 70 H586" marker-end="url(#ar)"/>
+          <path d="M265 95 V125 H70 V99" marker-end="url(#ar)" stroke-dasharray="4 3"/>
+        </g>
+        <g fill="currentColor" text-anchor="middle">
+          <text x="70" y="75">Your question</text><text x="265" y="68">Agent</text><text x="265" y="86" font-size="12" fill="var(--muted)">local model, picks tools</text>
+          <text x="465" y="68">Tools</text><text x="465" y="86" font-size="12" fill="var(--muted)">math in Python</text>
+          <text x="650" y="68">Price data</text><text x="650" y="86" font-size="12" fill="var(--muted)">OSRS Wiki</text>
+          <text x="170" y="140" font-size="12" fill="var(--muted)">answer with the exact number</text>
+        </g>
+      </svg>
+      <figcaption>The model only chooses tools and writes the sentence. Tools do every calculation, so answers stay exact even on a small local model.</figcaption>
+    </figure>
+    <div class="lv-callout ok" role="note"><b>Finish line</b><code>uv run python -m osrs_agent.eval</code> asks the agent 10 questions with known answers and passes only when they match. Plus <code>uv run pytest</code> green.</div>
+
+    <form class="lv-decide" data-lavish-question="folder-name">
+      <span class="lv-q">Project folder and repo name?</span>
+      <div class="lv-seg">
+        <label><input type="radio" name="name" value="osrs-market-agent (recommended)"> osrs-market-agent (recommended)</label>
+        <label><input type="radio" name="name" value="other name (see notes)"> Other</label>
+      </div>
+      <p class="lv-muted">It stays a separate project from <b>osrs-flipping</b> (that one is a Java plugin with a team), so nothing is shared or mixed.</p>
+      <textarea name="notes" rows="2" placeholder="Other name or notes (optional)"></textarea>
+      <div class="lv-row"><button type="submit" class="lv-btn">Queue answer</button><span class="lv-status" role="status" aria-live="polite"></span></div>
+    </form>
+  </div>
+</details>
+
+<details class="lr-sec" id="sec-chunks" data-band="decide" data-rev="1" data-gist="7 chunks, each checked by one command">
+  <summary class="lr-sec-h">The build: 7 chunks, each with a check</summary>
+  <div class="lr-sec-body">
+    <p>A <b>chunk</b> is one session of work. Each ends with a command that passes or fails, so nobody has to judge "is it done?" by eye.</p>
+    <div class="lv-table"><table>
+      <thead><tr><th>Chunk</th><th>What gets built</th><th>Check command</th></tr></thead>
+      <tbody>
+        <tr><td>C1</td><td>Project setup, and <b>prove LangChain can drive a local model</b>. Pick the best model that fits your 8 GB graphics card.</td><td><code>pytest tests/test_smoke.py -m live</code></td></tr>
+        <tr><td>C2</td><td>Price data: live fetch from the OSRS Wiki, plus one saved snapshot so tests never change</td><td><code>pytest tests/test_prices.py</code></td></tr>
+        <tr><td>C3</td><td>The 7 tools and the market math (2% tax, 5M cap, tax-free items)</td><td><code>pytest tests/test_tools.py</code></td></tr>
+        <tr><td>C4</td><td>The agent itself, fixed-format answers, the <code>osrs-agent</code> command, tests with a pretend model</td><td><code>pytest -m "not live and not eval"</code></td></tr>
+        <tr><td>C5</td><td>Guardrails (step limit, refuses off-topic, never claims to trade), watchlist yes/no step, a log of every call</td><td><code>pytest tests/test_guardrails.py tests/test_trace.py</code></td></tr>
+        <tr><td>C6</td><td>The 10 known-answer questions and the score command</td><td><code>python -m osrs_agent.eval</code> exits 0</td></tr>
+        <tr><td>C7</td><td>README for your resume: what it does, diagram, score table, how to run</td><td><code>pytest</code> green, README shows the score</td></tr>
+      </tbody>
+    </table></div>
+    <p class="lv-muted">All commands run with <code>uv run</code> in front (uv is the Python tool that keeps each project's packages separate).</p>
+
+    <form class="lv-decide" data-lavish-question="pass-bar">
+      <span class="lv-q">C6: how many of the 10 questions must the agent get right to pass?</span>
+      <div class="lv-seg">
+        <label><input type="radio" name="bar" value="10 of 10 (recommended)"> 10 of 10 (recommended)</label>
+        <label><input type="radio" name="bar" value="9 of 10"> 9 of 10</label>
+      </div>
+      <p class="lv-muted">10 of 10 is the honest bar: the tools do the math, so a miss means a real bug. 9 of 10 forgives one wobble from the small local model.</p>
+      <div class="lv-row"><button type="submit" class="lv-btn">Queue answer</button><span class="lv-status" role="status" aria-live="polite"></span></div>
+    </form>
+
+    <form class="lv-decide" data-lavish-question="night-runs">
+      <span class="lv-q">Build these chunks in unattended night runs?</span>
+      <div class="lv-seg">
+        <label><input type="radio" name="night" value="yes, night runs"> Yes, night runs</label>
+        <label><input type="radio" name="night" value="no, sessions with me"> No, in sessions with me</label>
+      </div>
+      <p class="lv-muted">Night runs need the GPU free for Ollama, and a written rule sheet (the Autonomy contract) that I add only if you say yes.</p>
+      <div class="lv-row"><button type="submit" class="lv-btn">Queue answer</button><span class="lv-status" role="status" aria-live="polite"></span></div>
+    </form>
+
+    <form class="lv-decide" data-lavish-question="github">
+      <span class="lv-q">C7: put the repo on GitHub as public, so it can go on your resume?</span>
+      <div class="lv-seg">
+        <label><input type="radio" name="gh" value="public on GitHub"> Public</label>
+        <label><input type="radio" name="gh" value="private on GitHub for now"> Private for now</label>
+        <label><input type="radio" name="gh" value="local only"> Local only</label>
+      </div>
+      <div class="lv-row"><button type="submit" class="lv-btn">Queue answer</button><span class="lv-status" role="status" aria-live="polite"></span></div>
+    </form>
+
+    <form class="lv-decide" data-lavish-question="approve">
+      <span class="lv-q">Approve the plan?</span>
+      <div class="lv-seg">
+        <label><input type="radio" name="ok" value="approved"> Approve</label>
+        <label><input type="radio" name="ok" value="approve with changes (see notes)"> Approve with changes</label>
+        <label><input type="radio" name="ok" value="not yet (see notes)"> Not yet</label>
+      </div>
+      <textarea name="notes" rows="2" placeholder="Changes or questions (optional)"></textarea>
+      <div class="lv-row"><button type="submit" class="lv-btn">Queue answer</button><span class="lv-status" role="status" aria-live="polite"></span></div>
+    </form>
+  </div>
+</details>
+
+<div class="lr-band-header lr-band-support">SUPPORT</div>
+
+<details class="lr-sec" id="sec-why" data-band="support" data-rev="1" data-gist="research and data analysis: 24% of company agents; tests make it stand out">
+  <summary class="lr-sec-h">Why this helps your resume</summary>
+  <div class="lr-sec-body">
+    <ul>
+      <li><b>Real company use case:</b> research and data analysis is the main use for 24.4% of companies building agents (LangChain "State of Agent Engineering").</li>
+      <li><b>Stand-out extras built in:</b> known-answer tests, a log of every call (tracing), guardrails, and a human yes/no step. Hiring guides call "built RAG" alone a weak signal (blog opinion, not a survey).</li>
+      <li><b>Skills on show:</b> tool calling, fixed-format answers (structured output), multi-step planning, human approval, testing with a pretend model.</li>
+    </ul>
+    <p class="lv-muted">Sources: langchain.com/state-of-agent-engineering · techinterview.org AI portfolio guide (2026).</p>
+  </div>
+</details>
+
+<details class="lr-sec" id="sec-stack" data-band="support" data-rev="1" data-gist="langchain 1.5.2, create_agent, local Ollama model; one unproven pairing tested first">
+  <summary class="lr-sec-h">Tools and versions (checked 2026-11-29)</summary>
+  <div class="lr-sec-body">
+    <div class="lv-table"><table>
+      <thead><tr><th>Piece</th><th>Choice</th></tr></thead>
+      <tbody>
+        <tr><td>Packages</td><td>langchain 1.5.2, langgraph 1.2.24, langchain-ollama 1.2.0, Python 3.11</td></tr>
+        <tr><td>Agent builder</td><td><code>create_agent</code> (the current way; the older <code>create_react_agent</code> is avoided)</td></tr>
+        <tr><td>Model</td><td>Local, free, through Ollama (already installed). Must fit 8 GB, so the docs' 14 GB pick is out; C1 compares <code>qwen2.5-coder:7b</code> with up to two other small tool-capable models</td></tr>
+        <tr><td>Pretend model for tests</td><td><code>GenericFakeChatModel</code>: replies with scripted answers, free and instant</td></tr>
+        <tr><td>Price data</td><td>OSRS Wiki Real-time Prices API, free, no key; needs a descriptive name in each request</td></tr>
+        <tr><td>Secrets</td><td>None needed. <code>.env</code> is blocked from git from the first commit anyway</td></tr>
+      </tbody>
+    </table></div>
+    <div class="lv-callout" role="note"><b>One risk, tested first</b>The LangChain docs never show <code>create_agent</code> with an Ollama model. C1 proves it works before anything else is built; if it fails, I stop and come back to you.</div>
+  </div>
+</details>
+
+<details class="lr-sec" id="sec-math" data-band="support" data-rev="1" data-gist="profit = sell - buy - 2% tax (capped at 5M)">
+  <summary class="lr-sec-h">The market math, with one example</summary>
+  <div class="lr-sec-body">
+    <p>Buy at the instant-sell price, sell at the instant-buy price, then pay the Grand Exchange tax: 2% of the sell price, rounded down, at most 5,000,000 gp per item, none under 50 gp, none on the tax-free list.</p>
+    <div class="lv-table"><table>
+      <thead><tr><th>Step</th><th class="num">gp</th></tr></thead>
+      <tbody>
+        <tr><td>Sell price</td><td class="num">1,100</td></tr>
+        <tr><td>Buy price</td><td class="num">1,000</td></tr>
+        <tr><td>Tax: 2% of 1,100, rounded down</td><td class="num">22</td></tr>
+        <tr><td><b>Profit per item</b></td><td class="num"><b>78</b></td></tr>
+      </tbody>
+    </table></div>
+    <p class="lv-muted">Rules from your osrs-flipping research notes and the OSRS Wiki "Grand Exchange tax" page.</p>
+  </div>
+</details>
+</main>
+
+<script>
+  /* Theme switch: pages open dark; Light or Auto (light 07:00-19:00) wins while chosen. The choice is saved where
+     storage works (a directly opened file); inside Lavish the sandbox drops it on reload. */
+  (function () {
+    var root = document.documentElement;
+    var buttons = document.querySelectorAll('[data-lv-theme]');
+    var label = document.querySelector('[data-lv-theme-now]');
+    if (!buttons.length) return;
+    var choice = 'dark';
+    try { choice = localStorage.getItem('lavish-theme') || 'dark'; } catch (e) {}
+    function apply() {
+      var h = new Date().getHours();
+      var mode = choice === 'auto' ? (h >= 7 && h < 19 ? 'light' : 'dark') : choice;
+      root.dataset.theme = mode;
+      if (label) label.textContent = choice === 'auto' ? 'Auto · ' + mode : 'Manual · ' + mode;
+      buttons.forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.lvTheme === choice)); });
+    }
+    buttons.forEach(function (b) {
+      b.addEventListener('click', function () {
+        choice = b.dataset.lvTheme;
+        try { choice === 'dark' ? localStorage.removeItem('lavish-theme') : localStorage.setItem('lavish-theme', choice); } catch (e) {}
+        apply();
+      });
+    });
+    apply();
+    setInterval(apply, 60000);
+  })();
+</script>
+<script>
+/* Question forms: without this, "Queue answer" submits the form natively, which navigates the
+   sandboxed frame to a URL with no load token ("artifact load is no longer current").
+   Same script as lavish-revise/template.html; the flag stops a page that has both from queuing twice. */
+(function () {
+  if (window.lavishSubmitWired) return;
+  window.lavishSubmitWired = true;
+  document.addEventListener('submit', function (e) {
+    var form = e.target;
+    if (!form || !form.matches || !form.matches('[data-lavish-question]')) return;
+    e.preventDefault();
+    if (form.hasAttribute('data-lavish-custom')) return;
+    var key = form.getAttribute('data-lavish-question');
+    var data = {}, parts = [];
+    new FormData(form).forEach(function (v, k) {
+      if (typeof v !== 'string' || !v.trim()) return;
+      data[k] = k in data ? [].concat(data[k], v) : v;
+      parts.push(v);
+    });
+    var status = form.querySelector('.lv-status, .lr-status');
+    if (!parts.length) { if (status) status.textContent = 'Nothing chosen yet.'; return; }
+    if (!window.lavish || !window.lavish.queuePrompt) { if (status) status.textContent = 'Open this page in Lavish to send.'; return; }
+    var answer = parts.join('; ');
+    window.lavish.queuePrompt('Answer to "' + key + '": ' + answer,
+      { tag: 'choice', text: key + ': ' + answer, element: form, data: { question: key, answer: data } });
+    if (status) status.textContent = 'Queued. Press Send to Agent when done.';
+  }, true);
+})();
+</script>
+<script>
+(function () {
+  try {
+    var ledgerEl = document.getElementById('lr-ledger');
+    var ledger = JSON.parse(ledgerEl.textContent);
+    var R = ledger.round;
+    var pageId = ledger.pageId;
+    var storageKey = 'lr:' + pageId;
+
+    var storageOk = true;
+    var lastSeen;
+    try {
+      var raw = window.localStorage.getItem(storageKey);
+      var parsed = parseInt(raw, 10);
+      if (raw === null || isNaN(parsed)) {
+        lastSeen = R - 1;
+      } else {
+        lastSeen = parsed;
+      }
+    } catch (e) {
+      storageOk = false;
+      lastSeen = R - 1;
+    }
+
+    var currentViewLastSeen = lastSeen;
+
+    var sections = Array.prototype.slice.call(document.querySelectorAll('.lr-sec'));
+    var blocks = Array.prototype.slice.call(document.querySelectorAll('.lr-block[data-rev]'));
+    var stripEl = document.getElementById('lr-strip');
+
+    function isNewAt(rev, ls) {
+      return R > 1 && Number(rev) > ls;
+    }
+
+    function clearInjected(container, cls) {
+      var existing = container.querySelectorAll('.' + cls);
+      for (var i = 0; i < existing.length; i++) {
+        existing[i].parentNode.removeChild(existing[i]);
+      }
+    }
+
+    function escapeHtml(s) {
+      return String(s)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    function glyphFor(status) {
+      if (status === 'done') return '✓';
+      if (status === 'partial') return '~';
+      if (status === 'declined') return '✗';
+      return '•';
+    }
+
+    function applySections(ls) {
+      sections.forEach(function (sec) {
+        var rev = sec.dataset.rev;
+        var band = sec.dataset.band;
+        var gist = sec.dataset.gist || '';
+        var summary = sec.querySelector('.lr-sec-h');
+        var isNew = isNewAt(rev, ls);
+
+        sec.open = (band === 'decide') || isNew;
+        sec.classList.toggle('lr-new', isNew);
+
+        clearInjected(summary, 'lr-badge');
+        clearInjected(summary, 'lr-gist');
+
+        var badge = document.createElement('span');
+        badge.className = 'lr-badge ' + (isNew ? 'lr-badge-new' : 'lr-badge-old');
+        badge.textContent = (isNew ? 'REV ' : 'rev ') + rev;
+        summary.appendChild(badge);
+
+        if (gist) {
+          var gistEl = document.createElement('span');
+          gistEl.className = 'lr-gist';
+          gistEl.textContent = gist;
+          summary.appendChild(gistEl);
+        }
+      });
+
+      blocks.forEach(function (block) {
+        var rev = block.dataset.rev;
+        var isNew = isNewAt(rev, ls);
+        block.classList.toggle('lr-new-block', isNew);
+        clearInjected(block, 'lr-block-tag');
+        if (isNew) {
+          var tag = document.createElement('span');
+          tag.className = 'lr-block-tag';
+          tag.textContent = 'REV ' + rev;
+          block.insertBefore(tag, block.firstChild);
+        }
+      });
+    }
+
+    function renderStrip(ls) {
+      var roundsNewer = ledger.rounds
+        .filter(function (r) { return r.round > ls; })
+        .sort(function (a, b) { return b.round - a.round; });
+
+      var totalNotes = roundsNewer.reduce(function (sum, r) { return sum + r.notes.length; }, 0);
+
+      var headerText;
+      if (R === 1) {
+        headerText = 'Round 1 · first read';
+      } else if (roundsNewer.length === 0) {
+        headerText = 'Nothing new since you last looked';
+      } else {
+        headerText = 'Round ' + R + ' · responding to your ' + totalNotes + ' notes';
+      }
+
+      var html = '<div class="lr-strip-header">' + escapeHtml(headerText) + '</div>';
+
+      if (roundsNewer.length) {
+        var allNotes = [];
+        roundsNewer.forEach(function (r) {
+          r.notes.forEach(function (n) { allNotes.push(n); });
+        });
+
+        if (allNotes.length) {
+          html += '<ul class="lr-notes">';
+          allNotes.forEach(function (n) {
+            var glyph = glyphFor(n.status);
+            var jump = n.target
+              ? ' <a href="#' + escapeHtml(n.target) + '" class="lr-jump" data-target="' + escapeHtml(n.target) + '">jump</a>'
+              : '';
+            html += '<li class="lr-note lr-note-' + escapeHtml(n.status) + '">' +
+              '<span class="lr-glyph">' + glyph + '</span> ' +
+              '<span class="lr-quote">“' + escapeHtml(n.quote) + '”</span> — ' +
+              escapeHtml(n.response) + jump +
+              '</li>';
+          });
+          html += '</ul>';
+        }
+
+        var allChanges = [];
+        roundsNewer.forEach(function (r) {
+          r.changes.forEach(function (c) { allChanges.push(c); });
+        });
+        if (allChanges.length) {
+          html += '<ul class="lr-changes">';
+          allChanges.forEach(function (c) {
+            html += '<li class="lr-change">' + escapeHtml(c.sec) + ': ' + escapeHtml(c.what) + '</li>';
+          });
+          html += '</ul>';
+        }
+      }
+
+      html += '<div class="lr-controls">';
+      if (storageOk) {
+        html += '<button type="button" class="lr-btn" id="lr-mark-read">mark all read</button>';
+      }
+      html += '<button type="button" class="lr-btn" id="lr-expand-all">expand all</button>';
+      html += '<button type="button" class="lr-btn" id="lr-collapse-unchanged">collapse unchanged</button>';
+      html += '<label class="lr-since-label">show changes since ' +
+        '<select id="lr-since-select">';
+      for (var i = 0; i <= R - 1; i++) {
+        html += '<option value="' + i + '"' + (i === ls ? ' selected' : '') + '>' + i + '</option>';
+      }
+      html += '</select></label></div>';
+
+      stripEl.innerHTML = html;
+      wireControls();
+    }
+
+    function fullRender(ls) {
+      applySections(ls);
+      renderStrip(ls);
+    }
+
+    function wireControls() {
+      var markBtn = document.getElementById('lr-mark-read');
+      if (markBtn) {
+        markBtn.addEventListener('click', function () {
+          try {
+            window.localStorage.setItem(storageKey, String(R));
+          } catch (e) { /* non-fatal: view still works without persistence */ }
+          lastSeen = R;
+          currentViewLastSeen = R;
+          fullRender(currentViewLastSeen);
+        });
+      }
+
+      var expandBtn = document.getElementById('lr-expand-all');
+      expandBtn.addEventListener('click', function () {
+        sections.forEach(function (sec) { sec.open = true; });
+      });
+
+      var collapseBtn = document.getElementById('lr-collapse-unchanged');
+      collapseBtn.addEventListener('click', function () {
+        sections.forEach(function (sec) {
+          if (!sec.classList.contains('lr-new')) sec.open = false;
+        });
+      });
+
+      var sel = document.getElementById('lr-since-select');
+      sel.addEventListener('change', function () {
+        var v = parseInt(sel.value, 10);
+        currentViewLastSeen = isNaN(v) ? lastSeen : v;
+        fullRender(currentViewLastSeen);
+      });
+    }
+
+    function openAncestors(target) {
+      var el = target;
+      while (el) {
+        if (el.tagName === 'DETAILS') el.open = true;
+        el = el.parentElement;
+      }
+    }
+
+    document.addEventListener('click', function (ev) {
+      var a = ev.target.closest ? ev.target.closest('.lr-jump') : null;
+      if (!a) return;
+      ev.preventDefault();
+      var id = a.getAttribute('data-target');
+      var target = document.getElementById(id);
+      if (!target) return;
+      openAncestors(target);
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      target.classList.add('lr-flash');
+      setTimeout(function () { target.classList.remove('lr-flash'); }, 1200);
+    });
+
+    fullRender(currentViewLastSeen);
+  } catch (err) {
+    if (window.console && console.error) console.error('lr-revise:', err);
+  }
+})();
+</script>
+</body>
+</html>

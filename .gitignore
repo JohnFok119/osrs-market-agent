@@ -1,0 +1,16 @@
+# secrets
+.env
+.env.*
+
+# python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# local run output
+traces/
+watchlist.json
+
+# local-only
+.lavish/

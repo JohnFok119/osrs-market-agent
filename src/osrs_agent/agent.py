@@ -44,14 +44,11 @@ class MarketAnswer(BaseModel):
         description="number for a gp amount, percent for a percentage, list for item names, "
         "refusal when you cannot or will not answer")
     value_gp: int | None = Field(
-        default=None,
         description="The exact whole-number answer copied from a tool result: a gp amount OR a count "
         "such as trade volume. Required when kind is number.")
     value_percent: float | None = Field(
-        default=None,
         description="Required when kind is percent.")
     items: list[str] = Field(
-        default_factory=list,
         description="Required when kind is list. Item names in the order the tool returned them "
         "(or suggestions on refusal).")
     summary: str = Field(description="one sentence answer")
@@ -96,7 +93,11 @@ def _parse_inline(text: str) -> MarketAnswer | None:
     for cand in candidates:
         try:
             m = re.search(r"\{.*\}", cand, re.DOTALL)
-            return MarketAnswer.model_validate(json.loads(m.group(0) if m else cand))
+            data = json.loads(m.group(0) if m else cand)
+            for key, default in (("value_gp", None), ("value_percent", None),
+                                 ("items", []), ("summary", "")):
+                data.setdefault(key, default)
+            return MarketAnswer.model_validate(data)
         except Exception:
             continue
     return None
@@ -128,7 +129,13 @@ class StructuredAnswerFallback(AgentMiddleware):
     """
 
     def wrap_model_call(self, request, handler):
-        nudge = HumanMessage("Use the tools to answer the question, then give your final answer.")
+        empty_nudge = HumanMessage(
+            "Use the tools to answer the question, then give your final answer.")
+        no_tool_nudge = HumanMessage(
+            "You have not called any tool yet. Call the right tool first; never answer from memory.")
+        tool_names = {n for t in request.tools
+                      if (n := t.get("name") if isinstance(t, dict) else getattr(t, "name", None))
+                      and n != "MarketAnswer"}
         req = request
         response = None
         for attempt in range(_MAX_TURN_RETRIES + 1):
@@ -138,12 +145,19 @@ class StructuredAnswerFallback(AgentMiddleware):
             except ResponseError:
                 if last:
                     raise
-                req = req.override(messages=[*req.messages, nudge])
+                req = req.override(messages=[*req.messages, empty_nudge])
                 continue
             tail = response.result[-1] if response.result else None
-            empty = (response.structured_response is None and isinstance(tail, AIMessage)
-                     and not tail.tool_calls and not str(tail.content).strip())
-            if not empty or last:
+            if (response.structured_response is not None or not isinstance(tail, AIMessage)
+                    or tail.tool_calls or last):
+                break
+            text_ = str(tail.content)
+            if not text_.strip():
+                nudge = empty_nudge
+            elif (not any(isinstance(m, ToolMessage) for m in req.messages)
+                  and _find_text_tool_call(text_, tool_names) is None):
+                nudge = no_tool_nudge
+            else:
                 break
             req = req.override(messages=[*req.messages, nudge])
         if response.structured_response is not None or not response.result:
@@ -152,9 +166,6 @@ class StructuredAnswerFallback(AgentMiddleware):
         if not isinstance(ai, AIMessage) or ai.tool_calls:
             return response
         text = ai.content if isinstance(ai.content, str) else str(ai.content)
-        tool_names = {n for t in request.tools
-                      if (n := t.get("name") if isinstance(t, dict) else getattr(t, "name", None))
-                      and n != "MarketAnswer"}
         recovered = _find_text_tool_call(text, tool_names)
         if recovered is not None:
             return ModelResponse(result=[AIMessage(content="", tool_calls=[recovered])])

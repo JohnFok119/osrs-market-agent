@@ -47,7 +47,8 @@ def test_plain_text_final_turn_falls_back_to_structured_answer():
     fake = script_text(
         [call("flip_margin", item="Old school bond")],
         "The flip margin of an Old school bond is 187,726.",
-        MarketAnswer(kind="number", value_gp=187726, summary="The margin is 187726 gp."))
+        MarketAnswer(kind="number", value_gp=187726, value_percent=None, items=[],
+                     summary="The margin is 187726 gp."))
     agent = build_agent(fake, FixturePriceSource(FIXTURE_DIR))
     a = ask(agent, "margin of bond?", thread_id="t3")
     assert a is not None and a.value_gp == 187726
@@ -66,7 +67,7 @@ def test_inline_tagged_answer_parsed_without_structured_call():
 
 def test_number_without_value_gp_is_invalid():
     with pytest.raises(ValueError):
-        MarketAnswer(kind="number", summary="x")
+        MarketAnswer(kind="number", value_gp=None, value_percent=None, items=[], summary="x")
 
 
 def test_empty_first_turn_is_retried():
@@ -98,4 +99,22 @@ def test_text_tool_call_is_recovered_and_run_for_real():
     tool_msgs = [m for m in res["messages"] if isinstance(m, ToolMessage)
                  and m.name == "flip_margin"]
     assert tool_msgs and "187726" in tool_msgs[0].content
+    assert res["structured_response"].value_gp == 187726
+
+
+def test_inline_json_without_summary_parses():
+    from osrs_agent.agent import _parse_inline
+
+    a = _parse_inline('<answer>{"kind": "number", "value_gp": "187726"}</answer>')
+    assert a is not None and a.value_gp == 187726 and a.summary == ""
+
+
+def test_text_answer_before_any_tool_is_retried_then_uses_tool():
+    steps = [AIMessage(content="It is about 12.3 percent."),
+             AIMessage(content="", tool_calls=[call("flip_margin", item="Old school bond")]),
+             AIMessage(content="", tool_calls=answer(kind="number", value_gp=187726, summary="ok"))]
+    agent = build_agent(FakeModel(messages=iter(steps)), FixturePriceSource(FIXTURE_DIR))
+    cfg = {"configurable": {"thread_id": "t8"}}
+    res = agent.invoke({"messages": [{"role": "user", "content": "margin of bond?"}]}, cfg)
+    assert any(isinstance(m, ToolMessage) and m.name == "flip_margin" for m in res["messages"])
     assert res["structured_response"].value_gp == 187726

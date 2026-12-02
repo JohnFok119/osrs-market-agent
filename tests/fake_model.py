@@ -38,6 +38,8 @@ def script_text(first_step, text, structured) -> FakeModel:
 
 def answer(**args) -> list[dict]:
     args.setdefault("items", [])
+    args.setdefault("value_gp", None)
+    args.setdefault("value_percent", None)
     return [call("MarketAnswer", **args)]
 
 

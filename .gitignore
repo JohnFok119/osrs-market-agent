@@ -14,3 +14,4 @@ watchlist.json
 
 # local-only
 .lavish/
+.cache/

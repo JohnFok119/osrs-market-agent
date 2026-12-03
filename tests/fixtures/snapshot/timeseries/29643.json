@@ -1,0 +1,15 @@
+{
+ "data": [
+  {
+   "timestamp": 1769904000,
+   "avgHighPrice": 2600,
+   "avgLowPrice": null,
+   "highPriceVolume": 17,
+   "lowPriceVolume": 0
+  }
+ ],
+ "itemId": 29643,
+ "startTimestamp": 1764633600,
+ "endTimestamp": 1796169600,
+ "timestep": 86400
+}

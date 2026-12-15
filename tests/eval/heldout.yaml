@@ -1,0 +1,185 @@
+# Held-out eval: 30 questions written 2026-12-15, after the agent was finished.
+# New wording and mostly new items. Rule: nothing in the agent (prompt, tools, middleware)
+# is changed to make these pass. Answers worked out by hand from tests/fixtures/snapshot.
+# Snapshot GE tax exempt items: Chisel, Hammer, Lobster, Old school bond, Spade.
+# tax = 0 if exempt or sell < 50, else min(sell*2//100, 5000000); margin = high - low - tax.
+- id: 1
+  question: "If I buy Dragon bones and sell them straight back, how much do I make per bone after tax?"
+  expected_tool: flip_margin
+  expected: -22
+  answer_field: value_gp
+  arithmetic: "low 3760, high 3814; tax=3814*2//100=76; margin=3814-3760-76=-22"
+- id: 2
+  question: "how much profit is there in flipping one elysian spirit shield"
+  expected_tool: flip_margin
+  expected: 999997
+  answer_field: value_gp
+  arithmetic: "low 357500000, high 363499997; tax=min(7269999,5000000)=5000000; margin=363499997-357500000-5000000=999997"
+- id: 3
+  question: "Chisels: what's the gp margin on one flip?"
+  expected_tool: flip_margin
+  expected: 11
+  answer_field: value_gp
+  arithmetic: "low 65, high 76; Chisel is tax exempt; margin=76-65=11"
+- id: 4
+  question: "Is there any margin on Lobsters right now? Give me the gp per lobster."
+  expected_tool: flip_margin
+  expected: 0
+  answer_field: value_gp
+  arithmetic: "low 90, high 90; Lobster is tax exempt; margin=90-90=0"
+- id: 5
+  question: "How much gp do I make on each Air rune I flip?"
+  expected_tool: flip_margin
+  expected: 1
+  answer_field: value_gp
+  arithmetic: "low 5, high 6; sell<50 so tax=0; margin=6-5=1"
+- id: 6
+  question: "Would flipping Ranarr weed make or lose money? Give the gp per herb after tax."
+  expected_tool: flip_margin
+  expected: -81
+  answer_field: value_gp
+  arithmetic: "low 4989, high 5008; tax=5008*2//100=100; margin=5008-4989-100=-81"
+- id: 7
+  question: "What's the after-tax flip margin on a Toxic blowpipe (empty)?"
+  expected_tool: flip_margin
+  expected: 20925
+  answer_field: value_gp
+  arithmetic: "low 6669477, high 6826940; tax=6826940*2//100=136538; margin=6826940-6669477-136538=20925"
+- id: 8
+  question: "Spade flipping - how many gp profit per spade?"
+  expected_tool: flip_margin
+  expected: 5
+  answer_field: value_gp
+  arithmetic: "low 225, high 230; Spade is tax exempt; margin=230-225=5"
+- id: 9
+  question: "How much would I have to pay to instantly buy a Bandos chestplate?"
+  expected_tool: get_latest_price
+  expected: 18565520
+  answer_field: value_gp
+  arithmetic: "instant buy = what a buyer pays now = latest high = 18565520"
+- id: 10
+  question: "If I dump my Magic logs on the GE right now, how much does each one sell for?"
+  expected_tool: get_latest_price
+  expected: 622
+  answer_field: value_gp
+  arithmetic: "instant sell = what a seller gets now = latest low = 622"
+- id: 11
+  question: "What's the instant-buy price of Zulrah's scales?"
+  expected_tool: get_latest_price
+  expected: 119
+  answer_field: value_gp
+  arithmetic: "latest high = 119"
+- id: 12
+  question: "What would I get for instantly selling one Abyssal whip?"
+  expected_tool: get_latest_price
+  expected: 624000
+  answer_field: value_gp
+  arithmetic: "latest low = 624000"
+- id: 13
+  question: "How busy is the Coal market? How many were traded in the past hour?"
+  expected_tool: get_volume
+  expected: 1988376
+  answer_field: value_gp
+  arithmetic: "1h highPriceVolume 774806 + lowPriceVolume 1213570 = 1988376"
+- id: 14
+  question: "How many Armadyl crossbows changed hands in the last hour?"
+  expected_tool: get_volume
+  expected: 35
+  answer_field: value_gp
+  arithmetic: "1h 18 + 17 = 35"
+- id: 15
+  question: "Give me the last-hour trade count for Prayer potion(4)."
+  expected_tool: get_volume
+  expected: 65811
+  answer_field: value_gp
+  arithmetic: "1h 54961 + 10850 = 65811"
+- id: 16
+  question: "Which 3 free-to-play items have the biggest flip margin?"
+  expected_tool: top_margins
+  expected: ["Old school bond", "Hammer", "Chisel"]
+  answer_field: items
+  arithmetic: "F2P margins: Old school bond 11500000-11312274-0=187726, Hammer 93-79-0=14 (exempt), Chisel 76-65-0=11 (exempt); next Spade 5, so no tie at the cutoff"
+- id: 17
+  question: "List the top 5 items to flip by margin, only counting items with at least 1,000 trades in the last hour."
+  expected_tool: top_margins
+  expected: ["Chisel", "Shark", "Blood rune", "Saradomin brew(4)", "Steel cannonball"]
+  answer_field: items
+  arithmetic: "vol>=1000: Chisel 11 (vol 1240), Shark 739-720-14=5, Blood rune 319-309-6=4, Saradomin brew(4) 5835-5715-116=4, Steel cannonball 233-225-4=4 (ties sorted by name); next Gold bar 2"
+- id: 18
+  question: "What are the 4 best members items to flip by margin with at least 50,000 trades an hour?"
+  expected_tool: top_margins
+  expected: ["Shark", "Blood rune", "Saradomin brew(4)", "Steel cannonball"]
+  answer_field: items
+  arithmetic: "members, vol>=50000: Shark 5 (123867), Blood rune 4 (3141264), Saradomin brew(4) 4 (85357), Steel cannonball 4 (1904195); next Rune arrow 2"
+- id: 19
+  question: "What's the single best F2P item to flip by margin if it needs at least 10,000 trades an hour?"
+  expected_tool: top_margins
+  expected: ["Gold bar"]
+  answer_field: items
+  arithmetic: "F2P, vol>=10000: Gold bar low 92, high 95; tax=95*2//100=1; margin=95-92-1=2 (vol 700713); next Air rune, Bucket, Feather, Pure essence at 1"
+- id: 20
+  question: "By what percent has the Twisted bow price moved over the last 30 days? One decimal place."
+  expected_tool: price_change
+  expected: -1.4
+  answer_field: value_percent
+  arithmetic: "last 31 daily points; first mid=(1420814829.02+1414737848.78)/2=1417776338.90, last mid=(1400302017.32+1395816911.23)/2=1398059464.28; change=-1.39% -> -1.4"
+- id: 21
+  question: "Has the Old school bond gone up or down this past week? Give the percent change to one decimal."
+  expected_tool: price_change
+  expected: 4.6
+  answer_field: value_percent
+  arithmetic: "last 8 daily points; first mid=(10866298.96+10622215.06)/2=10744257.01, last mid=(11342896.28+11144446.09)/2=11243671.18; change=+4.65% -> 4.6"
+- id: 22
+  question: "How much did the Shark price change over the last day, as a percent to one decimal?"
+  expected_tool: price_change
+  expected: -1.3
+  answer_field: value_percent
+  arithmetic: "last 2 daily points; first mid=(738.3+721.49)/2=729.895, last mid=(729.76+711.05)/2=720.405; change=-1.30% -> -1.3"
+- id: 23
+  question: "What's the 14-day price change of Death runes in percent, one decimal?"
+  expected_tool: price_change
+  expected: 2.0
+  answer_field: value_percent
+  arithmetic: "last 15 daily points; first mid=(208.71+204.07)/2=206.39, last mid=(212.6+208.57)/2=210.585; change=+2.03% -> 2.0"
+- id: 24
+  question: "What return on investment does flipping a Toxic blowpipe (empty) give, in percent to one decimal?"
+  expected_tool: flip_margin
+  expected: 0.3
+  answer_field: value_percent
+  arithmetic: "margin 20925 / buy 6669477 * 100 = 0.314 -> 0.3"
+- id: 25
+  question: "What's the ROI on a Chisel flip, as a percent to one decimal?"
+  expected_tool: flip_margin
+  expected: 16.9
+  answer_field: value_percent
+  arithmetic: "margin 11 / buy 65 * 100 = 16.92 -> 16.9"
+- id: 26
+  question: "Percent return on flipping a Spade, to one decimal?"
+  expected_tool: flip_margin
+  expected: 2.2
+  answer_field: value_percent
+  arithmetic: "margin 5 / buy 225 * 100 = 2.22 -> 2.2"
+- id: 27
+  question: "If I flip a full buy limit of Chisels, what's my total profit?"
+  expected_tool: flip_margin
+  expected: 440
+  answer_field: value_gp
+  arithmetic: "margin 11 * buy limit 40 = 440"
+- id: 28
+  question: "Total profit from flipping one full GE buy limit of Toxic blowpipe (empty)?"
+  expected_tool: flip_margin
+  expected: 167400
+  answer_field: value_gp
+  arithmetic: "margin 20925 * buy limit 8 = 167400"
+- id: 29
+  question: "How much would I make flipping my whole buy limit of Air runes?"
+  expected_tool: flip_margin
+  expected: 50000
+  answer_field: value_gp
+  arithmetic: "margin 1 * buy limit 50000 = 50000"
+- id: 30
+  question: "how much do steel cannonballs make per flip after tax"
+  expected_tool: flip_margin
+  expected: 4
+  answer_field: value_gp
+  arithmetic: "low 225, high 233; tax=233*2//100=4; margin=233-225-4=4"

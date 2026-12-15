@@ -1,6 +1,9 @@
 import json
 from types import SimpleNamespace as NS
 
+import osrs_agent.agent as agent_mod
+import osrs_agent.eval as eval_mod
+
 from osrs_agent.eval import (load_questions, parse_only, render, score, tool_ok,
                              tools_from_trace)
 
@@ -19,6 +22,29 @@ def test_yaml_loads_ten_complete_entries():
     for q in qs:
         assert FIELDS <= set(q)
         assert q["answer_field"] in {"value_gp", "value_percent", "items"}
+
+
+def test_heldout_yaml_loads_thirty_complete_entries_with_new_wording():
+    from osrs_agent.eval import HELDOUT
+    held = load_questions(HELDOUT)
+    assert [q["id"] for q in held] == list(range(1, 31))
+    for q in held:
+        assert FIELDS <= set(q)
+        assert q["answer_field"] in {"value_gp", "value_percent", "items"}
+    assert not {q["question"] for q in held} & {q["question"] for q in load_questions()}
+
+
+def test_main_reads_the_questions_file_it_is_given(monkeypatch, tmp_path):
+    seen = []
+    monkeypatch.setattr(eval_mod, "OUT_PATH", tmp_path / "eval-last.md")
+    monkeypatch.setattr(eval_mod, "load_questions", lambda path=None: seen.append(path) or [
+        {"id": 1, "question": "q1", "expected": 5, "answer_field": "value_gp",
+         "expected_tool": "flip_margin"}])
+    monkeypatch.setattr(agent_mod, "default_model", lambda seed=None: seed)
+    monkeypatch.setattr(agent_mod, "build_agent", lambda model, source: model)
+    monkeypatch.setattr(agent_mod, "ask", lambda *a, **kw: ans(value_gp=5))
+    assert eval_mod.main(["--questions", str(tmp_path / "h.yaml")]) == 0
+    assert seen == [tmp_path / "h.yaml"]
 
 
 def test_score_value_gp():
@@ -111,8 +137,6 @@ def test_score_requires_matching_kind():
 
 # --- results file: save each attempt, resume a cut-off run ---
 
-import osrs_agent.agent as agent_mod
-import osrs_agent.eval as eval_mod
 from osrs_agent.eval import append_record, load_records, matching, summarize
 
 E1 = {"id": 1, "question": "q1", "expected": 5}
@@ -153,7 +177,7 @@ def _fake_agent(monkeypatch, tmp_path, answers):
     """Patch the model side of eval.main; `answers` maps (question id, seed) -> value_gp."""
     asked = []
     monkeypatch.setattr(eval_mod, "OUT_PATH", tmp_path / "traces" / "eval-last.md")
-    monkeypatch.setattr(eval_mod, "load_questions", lambda: [
+    monkeypatch.setattr(eval_mod, "load_questions", lambda path=None: [
         {"id": 1, "question": "q1", "expected": 5, "answer_field": "value_gp",
          "expected_tool": "flip_margin"},
         {"id": 2, "question": "q2", "expected": 7, "answer_field": "value_gp",

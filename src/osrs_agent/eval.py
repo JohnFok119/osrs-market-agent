@@ -15,6 +15,7 @@ from osrs_agent.prices import FIXTURE_DIR
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 QUESTIONS = REPO_ROOT / "tests" / "eval" / "questions.yaml"
+HELDOUT = REPO_ROOT / "tests" / "eval" / "heldout.yaml"
 OUT_PATH = REPO_ROOT / "traces" / "eval-last.md"
 
 
@@ -147,6 +148,8 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m osrs_agent.eval")
     parser.add_argument("--runs", type=int, default=1, help="times to ask each question")
     parser.add_argument("--only", default=None, help="comma-separated question ids, e.g. 3,8")
+    parser.add_argument("--questions", type=Path, default=QUESTIONS,
+                        help="question file, e.g. tests/eval/heldout.yaml")
     parser.add_argument("--results", type=Path, default=None,
                         help="JSONL file: each attempt is appended as it finishes, and attempts "
                         "already in it are skipped, so a cut-off run resumes")
@@ -163,7 +166,7 @@ def main(argv: list[str] | None = None) -> int:
     from osrs_agent.prices import FixturePriceSource
     from osrs_agent.trace import TraceHandler
 
-    entries = [e for e in load_questions() if only is None or e["id"] in only]
+    entries = [e for e in load_questions(args.questions) if only is None or e["id"] in only]
     if not entries:
         parser.error("--only matched no questions")
     records = load_records(args.results)

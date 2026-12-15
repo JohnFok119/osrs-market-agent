@@ -41,22 +41,26 @@ All of this is plain Python (`market.py`), not left to the model.
 
 Eval: 10/10
 Tools: 10/10 (the expected tool was called)
-Runs: 3 separate passes, 2026-12-02
+Runs: 30 per question, 300 answers, 300 correct (2026-12-15, Colab T4 GPU, 6.0 hours)
 
-| # | question | expected | got | pass rate | tool ok |
+| # | question | expected | pass rate | tool ok | median seconds |
 |---|---|---|---|---|---|
-| 1 | What is the flip margin of a Runite bar? | -228 | -228 | 3/3 | 3/3 |
-| 2 | What is the flip margin of an Old school bond? | 187726 | 187726 | 3/3 | 3/3 |
-| 3 | What is the flip margin of a Twisted bow? | 2842370 | 2842370 | 3/3 | 3/3 |
-| 4 | What is the flip margin of a Feather? | 1 | 1 | 3/3 | 3/3 |
-| 5 | What is the current instant-sell price of a Shark? | 720 | 720 | 3/3 | 3/3 |
-| 6 | How many Runite bars were traded in the last hour? | 52574 | 52574 | 3/3 | 3/3 |
-| 7 | What are the top 3 members items by flip margin, counting only items with at least 100 trades in the last hour? | ['Shark', 'Blood rune', 'Saradomin brew(4)'] | ['Shark', 'Blood rune', 'Saradomin brew(4)'] | 3/3 | 3/3 |
-| 8 | How much has the price of an Abyssal whip changed over the last 7 days, in percent to one decimal? | -2.5 | -2.5 | 3/3 | 3/3 |
-| 9 | What is the ROI of flipping an Old school bond, in percent to one decimal? | 1.7 | 1.7 | 3/3 | 3/3 |
-| 10 | How much profit would I make flipping a full buy limit of Runite bars? | -2280000 | -2280000 | 3/3 | 3/3 |
+| 1 | What is the flip margin of a Runite bar? | -228 | 30/30 | 30/30 | 74 |
+| 2 | What is the flip margin of an Old school bond? | 187726 | 30/30 | 30/30 | 73 |
+| 3 | What is the flip margin of a Twisted bow? | 2842370 | 30/30 | 30/30 | 74 |
+| 4 | What is the flip margin of a Feather? | 1 | 30/30 | 30/30 | 63 |
+| 5 | What is the current instant-sell price of a Shark? | 720 | 30/30 | 30/30 | 47 |
+| 6 | How many Runite bars were traded in the last hour? | 52574 | 30/30 | 30/30 | 35 |
+| 7 | What are the top 3 members items by flip margin, counting only items with at least 100 trades in the last hour? | ['Shark', 'Blood rune', 'Saradomin brew(4)'] | 30/30 | 30/30 | 30 |
+| 8 | How much has the price of an Abyssal whip changed over the last 7 days, in percent to one decimal? | -2.5 | 30/30 | 30/30 | 89 |
+| 9 | What is the ROI of flipping an Old school bond, in percent to one decimal? | 1.7 | 30/30 | 30/30 | 89 |
+| 10 | How much profit would I make flipping a full buy limit of Runite bars? | -2280000 | 30/30 | 30/30 | 95 |
 
-The eval runs on the saved snapshot in `tests/fixtures/snapshot` with `qwen3:4b`, temperature 0.6, top_p 0.95, top_k 20 (the Qwen3 model card's recommended sampling), seed 42. A question passes only if every run got the hand-worked answer. Repeat runs: `uv run python -m osrs_agent.eval --runs 3`.
+Every attempt, with its seed and time: [`results/colab-t4-qwen3-4b-runs30.csv`](results/colab-t4-qwen3-4b-runs30.csv).
+
+The eval runs on the saved snapshot in `tests/fixtures/snapshot` with `qwen3:4b`, temperature 0.6, top_p 0.95, top_k 20 (the Qwen3 model card's recommended sampling), seed 42 for run 1 (run k uses seed 41 + k, so repeat runs sample differently). A question passes only if every run got the hand-worked answer. Repeat runs: `uv run python -m osrs_agent.eval --runs 3`.
+
+Long soaks: `--results soak.jsonl` saves each attempt as it finishes and skips saved ones on the next start, so a cut-off run resumes. [`notebooks/colab_soak.ipynb`](notebooks/colab_soak.ipynb) runs the soak on a free Colab T4 GPU and saves to Google Drive.
 
 ## How to run
 

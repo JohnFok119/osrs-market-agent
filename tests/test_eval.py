@@ -107,3 +107,111 @@ def test_score_requires_matching_kind():
     assert not score(e, ans(kind="number", value_percent=1.0))
     e = {"answer_field": "items", "expected": ["a"]}
     assert not score(e, ans(kind="refusal", items=["a"]))
+
+
+# --- results file: save each attempt, resume a cut-off run ---
+
+import osrs_agent.agent as agent_mod
+import osrs_agent.eval as eval_mod
+from osrs_agent.eval import append_record, load_records, matching, summarize
+
+E1 = {"id": 1, "question": "q1", "expected": 5}
+
+
+def _rec(run, ok=True, **kw):
+    r = {"id": 1, "run": run, "question": "q1", "expected": 5, "got": 5 if ok else 4,
+         "pass": ok, "tool_ok": True}
+    r.update(kw)
+    return r
+
+
+def test_load_records_skips_torn_last_line(tmp_path):
+    p = tmp_path / "r.jsonl"
+    append_record(p, _rec(1))
+    append_record(p, _rec(2, ok=False))
+    with p.open("a", encoding="utf-8") as f:
+        f.write('{"id": 1, "run": 3, "ques')  # power cut mid-write
+    recs = load_records(p)
+    assert [r["run"] for r in recs] == [1, 2]
+    assert load_records(tmp_path / "missing.jsonl") == []
+    assert load_records(None) == []
+
+
+def test_matching_ignores_edited_questions_and_runs_past_the_limit():
+    recs = [_rec(1), _rec(2, question="old wording"), _rec(3, expected=6), _rec(4), _rec(9)]
+    assert sorted(matching(E1, recs, runs=5)) == [1, 4]
+
+
+def test_summarize_counts_done_runs_and_takes_last_got():
+    row = summarize(E1, {1: _rec(1), 2: _rec(2, ok=False), 3: _rec(3)})
+    assert (row["passes"], row["tool_passes"], row["runs"], row["got"]) == (2, 3, 3, 5)
+    empty = summarize(E1, {})
+    assert (empty["passes"], empty["runs"], empty["got"]) == (0, 0, None)
+
+
+def _fake_agent(monkeypatch, tmp_path, answers):
+    """Patch the model side of eval.main; `answers` maps (question id, seed) -> value_gp."""
+    asked = []
+    monkeypatch.setattr(eval_mod, "OUT_PATH", tmp_path / "traces" / "eval-last.md")
+    monkeypatch.setattr(eval_mod, "load_questions", lambda: [
+        {"id": 1, "question": "q1", "expected": 5, "answer_field": "value_gp",
+         "expected_tool": "flip_margin"},
+        {"id": 2, "question": "q2", "expected": 7, "answer_field": "value_gp",
+         "expected_tool": "flip_margin"}])
+    monkeypatch.setattr(agent_mod, "default_model", lambda seed=None: seed)
+    monkeypatch.setattr(agent_mod, "build_agent", lambda model, source: model)
+
+    def fake_ask(agent, question, **kw):
+        qid = int(question[1:])
+        asked.append((qid, agent))
+        return ans(value_gp=answers.get((qid, agent)))
+    monkeypatch.setattr(agent_mod, "ask", fake_ask)
+    return asked
+
+
+def test_main_runs_each_attempt_with_its_own_seed(monkeypatch, tmp_path):
+    asked = _fake_agent(monkeypatch, tmp_path, {(1, 42): 5, (2, 42): 7, (1, 43): 5, (2, 43): 7})
+    assert eval_mod.main(["--runs", "2"]) == 0
+    assert asked == [(1, 42), (2, 42), (1, 43), (2, 43)]  # run 1 of every question first
+
+
+def test_main_resumes_from_results_file(monkeypatch, tmp_path):
+    results = tmp_path / "drive" / "results.jsonl"
+    # first sitting: cut off after two attempts
+    asked = _fake_agent(monkeypatch, tmp_path, {(1, 42): 5, (2, 42): 7, (1, 43): 4, (2, 43): 7})
+    calls = {"n": 0}
+    real_ask = agent_mod.ask
+
+    def ask_then_die(*a, **kw):
+        calls["n"] += 1
+        if calls["n"] == 3:
+            raise KeyboardInterrupt  # runtime disconnected
+        return real_ask(*a, **kw)
+    monkeypatch.setattr(agent_mod, "ask", ask_then_die)
+    try:
+        eval_mod.main(["--runs", "2", "--results", str(results)])
+    except KeyboardInterrupt:
+        pass
+    saved = load_records(results)
+    assert [(r["id"], r["run"], r["seed"]) for r in saved] == [(1, 1, 42), (2, 1, 42)]
+
+    # second sitting: only the two missing attempts are asked
+    asked.clear()
+    monkeypatch.setattr(agent_mod, "ask", real_ask)
+    assert eval_mod.main(["--runs", "2", "--results", str(results)]) == 1  # q1 run 2 got 4
+    assert asked == [(1, 43), (2, 43)]
+    out = (tmp_path / "traces" / "eval-last.md").read_text(encoding="utf-8")
+    assert "| 1 | q1 | 5 | 4 | 1/2 |" in out
+    assert "Eval: 1/2" in out
+    assert len(load_records(results)) == 4
+
+
+def test_main_reuses_saved_attempts_and_only_asks_new_runs(monkeypatch, tmp_path):
+    results = tmp_path / "r.jsonl"
+    asked = _fake_agent(monkeypatch, tmp_path, {(1, 43): 5})
+    append_record(results, {"id": 1, "run": 1, "question": "q1", "expected": 5, "got": 5,
+                            "pass": True, "tool_ok": True})
+    assert eval_mod.main(["--runs", "1", "--only", "1", "--results", str(results)]) == 0
+    assert asked == []  # run 1 was already saved
+    assert eval_mod.main(["--runs", "2", "--only", "1", "--results", str(results)]) == 0
+    assert asked == [(1, 43)]

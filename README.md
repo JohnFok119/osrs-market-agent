@@ -56,7 +56,9 @@ Runs: 3 separate passes, 2026-12-02
 | 9 | What is the ROI of flipping an Old school bond, in percent to one decimal? | 1.7 | 1.7 | 3/3 | 3/3 |
 | 10 | How much profit would I make flipping a full buy limit of Runite bars? | -2280000 | -2280000 | 3/3 | 3/3 |
 
-The eval runs on the saved snapshot in `tests/fixtures/snapshot` with `qwen3:4b`, temperature 0.6, top_p 0.95, top_k 20 (the Qwen3 model card's recommended sampling), seed 42. A question passes only if every run got the hand-worked answer. Repeat runs: `uv run python -m osrs_agent.eval --runs 3`.
+The eval runs on the saved snapshot in `tests/fixtures/snapshot` with `qwen3:4b`, temperature 0.6, top_p 0.95, top_k 20 (the Qwen3 model card's recommended sampling), seed 42 for run 1 (run k uses seed 41 + k, so repeat runs sample differently). A question passes only if every run got the hand-worked answer. Repeat runs: `uv run python -m osrs_agent.eval --runs 3`.
+
+Long soaks: `--results soak.jsonl` saves each attempt as it finishes and skips saved ones on the next start, so a cut-off run resumes. [`notebooks/colab_soak.ipynb`](notebooks/colab_soak.ipynb) runs the soak on a free Colab T4 GPU and saves to Google Drive.
 
 ## How to run
 

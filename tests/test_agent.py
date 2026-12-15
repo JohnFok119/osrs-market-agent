@@ -132,6 +132,7 @@ def test_default_model_uses_recommended_sampling(monkeypatch):
     monkeypatch.delenv("OSRS_REASONING", raising=False)
     m = default_model()
     assert (m.temperature, m.top_p, m.top_k, m.seed) == (0.6, 0.95, 20, 42)
+    assert default_model(seed=43).seed == 43
 
 
 def test_response_error_other_than_repeat_is_raised_immediately():

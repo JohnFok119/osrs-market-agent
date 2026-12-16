@@ -58,6 +58,22 @@ Runs: 30 per question, 300 answers, 300 correct (2026-12-15, Colab T4 GPU, 6.0 h
 
 Every attempt, with its seed and time: [`results/colab-t4-qwen3-4b-runs30.csv`](results/colab-t4-qwen3-4b-runs30.csv).
 
+### Held-out eval
+
+The 10 questions above are the ones the prompt was tuned on. [`tests/eval/heldout.yaml`](tests/eval/heldout.yaml) holds 30 new questions (new wording, 25 items), committed with hand-worked answers before the model ever saw them. Nothing in the agent was changed after.
+
+Held-out: 290/300 correct (96.7%), 25 of 30 questions 10/10 (2026-12-15, Colab T4 GPU, 10 runs each, 8.7 hours, median 98 seconds)
+
+| # | question (short) | expected | pass rate | tool ok | wrong answers |
+|---|---|---|---|---|---|
+| 10 | Magic logs instant sell | 622 | 9/10 | 10/10 | no answer |
+| 12 | Abyssal whip instant sell | 624000 | 8/10 | 10/10 | 624, 635404 |
+| 19 | single best F2P item, 10,000+ trades an hour | ['Gold bar'] | 8/10 | 10/10 | empty list twice |
+| 24 | Toxic blowpipe (empty) ROI percent | 0.3 | 7/10 | 9/10 | 30.0, 12.3, 30.0 |
+| 28 | Toxic blowpipe (empty) full buy limit profit | 167400 | 8/10 | 9/10 | no answer twice |
+
+The other 25 questions were 10/10. Every attempt: [`results/heldout-colab-t4-qwen3-4b-runs10.csv`](results/heldout-colab-t4-qwen3-4b-runs10.csv) (the runtime timed out before the per-attempt file was copied, so the failing attempts' model text was lost; the CSV is rebuilt from the printed log). Run it: `uv run python -m osrs_agent.eval --questions tests/eval/heldout.yaml --runs 10`.
+
 The eval runs on the saved snapshot in `tests/fixtures/snapshot` with `qwen3:4b`, temperature 0.6, top_p 0.95, top_k 20 (the Qwen3 model card's recommended sampling), seed 42 for run 1 (run k uses seed 41 + k, so repeat runs sample differently). A question passes only if every run got the hand-worked answer. Repeat runs: `uv run python -m osrs_agent.eval --runs 3`.
 
 Long soaks: `--results soak.jsonl` saves each attempt as it finishes and skips saved ones on the next start, so a cut-off run resumes. [`notebooks/colab_soak.ipynb`](notebooks/colab_soak.ipynb) runs the soak on a free Colab T4 GPU and saves to Google Drive.

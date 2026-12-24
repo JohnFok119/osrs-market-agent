@@ -107,7 +107,8 @@ def _parse_inline(text: str) -> MarketAnswer | None:
     return None
 
 
-def default_model():
+def default_model(seed: int | None = None):
+    """seed: override config.SEED, so repeated eval runs sample differently."""
     from langchain_ollama import ChatOllama
 
     import os
@@ -118,7 +119,7 @@ def default_model():
         temperature=config.TEMPERATURE,
         top_p=config.TOP_P,
         top_k=config.TOP_K,
-        seed=config.SEED,
+        seed=config.SEED if seed is None else seed,
         reasoning=None if reasoning is None else reasoning == "1",
     )
 

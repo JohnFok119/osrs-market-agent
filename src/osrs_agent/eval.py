@@ -3,7 +3,9 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
+import time
 import uuid
 from pathlib import Path
 
@@ -13,6 +15,7 @@ from osrs_agent.prices import FIXTURE_DIR
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 QUESTIONS = REPO_ROOT / "tests" / "eval" / "questions.yaml"
+HELDOUT = REPO_ROOT / "tests" / "eval" / "heldout.yaml"
 OUT_PATH = REPO_ROOT / "traces" / "eval-last.md"
 
 
@@ -93,10 +96,63 @@ def render(rows: list[dict]) -> str:
     return "\n".join(lines)
 
 
+def load_records(path: Path | None) -> list[dict]:
+    """Attempts saved by an earlier, possibly cut-off run. A torn last line is skipped."""
+    if path is None or not Path(path).exists():
+        return []
+    records = []
+    for line in Path(path).read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        try:
+            records.append(json.loads(line))
+        except json.JSONDecodeError:
+            continue
+    return records
+
+
+def append_record(path: Path | None, record: dict) -> None:
+    """One JSON line per attempt, flushed to disk at once so a disconnect loses at most one."""
+    if path is None:
+        return
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a", encoding="utf-8") as f:
+        f.write(json.dumps(record) + "\n")
+        f.flush()
+        os.fsync(f.fileno())
+
+
+def matching(entry: dict, records: list[dict], runs: int) -> dict[int, dict]:
+    """run number -> record, for this entry; records for an edited question are ignored."""
+    out = {}
+    for r in records:
+        if (r.get("id") == entry["id"] and r.get("question") == entry["question"]
+                and r.get("expected") == entry["expected"] and 1 <= r.get("run", 0) <= runs):
+            out[r["run"]] = r
+    return out
+
+
+def summarize(entry: dict, done: dict[int, dict]) -> dict:
+    last = done[max(done)] if done else {}
+    return {
+        "id": entry["id"], "question": entry["question"], "expected": entry["expected"],
+        "got": last.get("got"),
+        "passes": sum(1 for r in done.values() if r["pass"]),
+        "tool_passes": sum(1 for r in done.values() if r["tool_ok"]),
+        "runs": len(done),
+    }
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m osrs_agent.eval")
     parser.add_argument("--runs", type=int, default=1, help="times to ask each question")
     parser.add_argument("--only", default=None, help="comma-separated question ids, e.g. 3,8")
+    parser.add_argument("--questions", type=Path, default=QUESTIONS,
+                        help="question file, e.g. tests/eval/heldout.yaml")
+    parser.add_argument("--results", type=Path, default=None,
+                        help="JSONL file: each attempt is appended as it finishes, and attempts "
+                        "already in it are skipped, so a cut-off run resumes")
     args = parser.parse_args(argv)
     if args.runs < 1:
         parser.error("--runs must be at least 1")
@@ -105,21 +161,28 @@ def main(argv: list[str] | None = None) -> int:
     except ValueError:
         parser.error("--only must be comma-separated integers, e.g. 3,8")
 
+    from osrs_agent import config
     from osrs_agent.agent import ask, build_agent, default_model
     from osrs_agent.prices import FixturePriceSource
     from osrs_agent.trace import TraceHandler
 
-    entries = [e for e in load_questions() if only is None or e["id"] in only]
+    entries = [e for e in load_questions(args.questions) if only is None or e["id"] in only]
     if not entries:
         parser.error("--only matched no questions")
-    rows = []
+    records = load_records(args.results)
+    model_name = os.environ.get("OSRS_MODEL", config.MODEL)
     run = uuid.uuid4().hex[:8]
-    for e in entries:
-        passes = tool_passes = 0
-        last_got = None
-        for k in range(1, args.runs + 1):
-            agent = build_agent(default_model(), FixturePriceSource(FIXTURE_DIR))
+    rows = []
+    # Run k samples with seed SEED + k - 1: run 1 matches a plain single run, and the
+    # other runs differ (one fixed seed would give the same answer every time).
+    for k in range(1, args.runs + 1):
+        for e in entries:
+            if k in matching(e, records, args.runs):
+                continue
+            agent = build_agent(default_model(seed=config.SEED + k - 1),
+                                FixturePriceSource(FIXTURE_DIR))
             trace = TraceHandler(dir=OUT_PATH.parent / "eval", run_id=f"{run}-q{e['id']}-r{k}")
+            started = time.monotonic()
             try:
                 answer = ask(agent, e["question"], thread_id=str(uuid.uuid4()),
                              callbacks=[trace], decide=lambda _: False)
@@ -127,19 +190,24 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"question {e['id']} run {k} raised {exc!r}", file=sys.stderr)
                 answer = None
             tools = tools_from_trace(trace.path)
-            passes += score(e, answer)
-            tool_passes += tool_ok(e, tools)
-            last_got = got_value(e, answer)
-        rows.append({
-            "id": e["id"], "question": e["question"], "expected": e["expected"],
-            "got": last_got, "passes": passes, "tool_passes": tool_passes,
-            "runs": args.runs,
-        })
+            record = {
+                "id": e["id"], "run": k, "question": e["question"], "expected": e["expected"],
+                "got": got_value(e, answer), "pass": score(e, answer),
+                "tool_ok": tool_ok(e, tools), "tools": tools,
+                "summary": getattr(answer, "summary", None), "model": model_name,
+                "seed": config.SEED + k - 1, "seconds": round(time.monotonic() - started, 1),
+            }
+            records.append(record)
+            append_record(args.results, record)
+            print(f"run {k}/{args.runs} q{e['id']}: {'pass' if record['pass'] else 'FAIL'} "
+                  f"(got {record['got']!r}, {record['seconds']}s)", flush=True)
+    for e in entries:
+        rows.append(summarize(e, matching(e, records, args.runs)))
     table = render(rows)
     print(table)
     OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     OUT_PATH.write_text(table + "\n", encoding="utf-8")
-    return 0 if all(r["passes"] == r["runs"] for r in rows) else 1
+    return 0 if all(r["runs"] == args.runs and r["passes"] == r["runs"] for r in rows) else 1
 
 
 if __name__ == "__main__":

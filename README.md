@@ -41,22 +41,42 @@ All of this is plain Python (`market.py`), not left to the model.
 
 Eval: 10/10
 Tools: 10/10 (the expected tool was called)
-Runs: 3 separate passes, 2026-12-02
+Runs: 30 per question, 300 answers, 300 correct (2026-12-15, Colab T4 GPU, 6.0 hours)
 
-| # | question | expected | got | pass rate | tool ok |
+| # | question | expected | pass rate | tool ok | median seconds |
 |---|---|---|---|---|---|
-| 1 | What is the flip margin of a Runite bar? | -228 | -228 | 3/3 | 3/3 |
-| 2 | What is the flip margin of an Old school bond? | 187726 | 187726 | 3/3 | 3/3 |
-| 3 | What is the flip margin of a Twisted bow? | 2842370 | 2842370 | 3/3 | 3/3 |
-| 4 | What is the flip margin of a Feather? | 1 | 1 | 3/3 | 3/3 |
-| 5 | What is the current instant-sell price of a Shark? | 720 | 720 | 3/3 | 3/3 |
-| 6 | How many Runite bars were traded in the last hour? | 52574 | 52574 | 3/3 | 3/3 |
-| 7 | What are the top 3 members items by flip margin, counting only items with at least 100 trades in the last hour? | ['Shark', 'Blood rune', 'Saradomin brew(4)'] | ['Shark', 'Blood rune', 'Saradomin brew(4)'] | 3/3 | 3/3 |
-| 8 | How much has the price of an Abyssal whip changed over the last 7 days, in percent to one decimal? | -2.5 | -2.5 | 3/3 | 3/3 |
-| 9 | What is the ROI of flipping an Old school bond, in percent to one decimal? | 1.7 | 1.7 | 3/3 | 3/3 |
-| 10 | How much profit would I make flipping a full buy limit of Runite bars? | -2280000 | -2280000 | 3/3 | 3/3 |
+| 1 | What is the flip margin of a Runite bar? | -228 | 30/30 | 30/30 | 74 |
+| 2 | What is the flip margin of an Old school bond? | 187726 | 30/30 | 30/30 | 73 |
+| 3 | What is the flip margin of a Twisted bow? | 2842370 | 30/30 | 30/30 | 74 |
+| 4 | What is the flip margin of a Feather? | 1 | 30/30 | 30/30 | 63 |
+| 5 | What is the current instant-sell price of a Shark? | 720 | 30/30 | 30/30 | 47 |
+| 6 | How many Runite bars were traded in the last hour? | 52574 | 30/30 | 30/30 | 35 |
+| 7 | What are the top 3 members items by flip margin, counting only items with at least 100 trades in the last hour? | ['Shark', 'Blood rune', 'Saradomin brew(4)'] | 30/30 | 30/30 | 30 |
+| 8 | How much has the price of an Abyssal whip changed over the last 7 days, in percent to one decimal? | -2.5 | 30/30 | 30/30 | 89 |
+| 9 | What is the ROI of flipping an Old school bond, in percent to one decimal? | 1.7 | 30/30 | 30/30 | 89 |
+| 10 | How much profit would I make flipping a full buy limit of Runite bars? | -2280000 | 30/30 | 30/30 | 95 |
 
-The eval runs on the saved snapshot in `tests/fixtures/snapshot` with `qwen3:4b`, temperature 0.6, top_p 0.95, top_k 20 (the Qwen3 model card's recommended sampling), seed 42. A question passes only if every run got the hand-worked answer. Repeat runs: `uv run python -m osrs_agent.eval --runs 3`.
+Every attempt, with its seed and time: [`results/colab-t4-qwen3-4b-runs30.csv`](results/colab-t4-qwen3-4b-runs30.csv).
+
+### Held-out eval
+
+The 10 questions above are the ones the prompt was tuned on. [`tests/eval/heldout.yaml`](tests/eval/heldout.yaml) holds 30 new questions (new wording, 25 items), committed with hand-worked answers before the model ever saw them. Nothing in the agent was changed after.
+
+Held-out: 290/300 correct (96.7%), 25 of 30 questions 10/10 (2026-12-15, Colab T4 GPU, 10 runs each, 8.7 hours, median 98 seconds)
+
+| # | question (short) | expected | pass rate | tool ok | wrong answers |
+|---|---|---|---|---|---|
+| 10 | Magic logs instant sell | 622 | 9/10 | 10/10 | no answer |
+| 12 | Abyssal whip instant sell | 624000 | 8/10 | 10/10 | 624, 635404 |
+| 19 | single best F2P item, 10,000+ trades an hour | ['Gold bar'] | 8/10 | 10/10 | empty list twice |
+| 24 | Toxic blowpipe (empty) ROI percent | 0.3 | 7/10 | 9/10 | 30.0, 12.3, 30.0 |
+| 28 | Toxic blowpipe (empty) full buy limit profit | 167400 | 8/10 | 9/10 | no answer twice |
+
+The other 25 questions were 10/10. Every attempt: [`results/heldout-colab-t4-qwen3-4b-runs10.csv`](results/heldout-colab-t4-qwen3-4b-runs10.csv) (the runtime timed out before the per-attempt file was copied, so the failing attempts' model text was lost; the CSV is rebuilt from the printed log). Run it: `uv run python -m osrs_agent.eval --questions tests/eval/heldout.yaml --runs 10`.
+
+The eval runs on the saved snapshot in `tests/fixtures/snapshot` with `qwen3:4b`, temperature 0.6, top_p 0.95, top_k 20 (the Qwen3 model card's recommended sampling), seed 42 for run 1 (run k uses seed 41 + k, so repeat runs sample differently). A question passes only if every run got the hand-worked answer. Repeat runs: `uv run python -m osrs_agent.eval --runs 3`.
+
+Long soaks: `--results soak.jsonl` saves each attempt as it finishes and skips saved ones on the next start, so a cut-off run resumes. [`notebooks/colab_soak.ipynb`](notebooks/colab_soak.ipynb) runs the soak on a free Colab T4 GPU and saves to Google Drive.
 
 ## How to run
 

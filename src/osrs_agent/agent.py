@@ -35,6 +35,8 @@ Rules:
   price_graph tool; amounts traded over a time range come from the volume_graph tool.
 - If a line says which graph the visitor has open, "it" and "this" mean that item, and use that
   time range unless the question names another.
+- Give tools the full item name, with any part in brackets: "(4)" in "Super restore(4)" is part of
+  the name.
 - If find_item or any tool says "not found", answer kind "refusal", say the item was not found and
   list the suggestions. Never guess another item.
 - Lists keep the order the tool returned.
@@ -131,6 +133,7 @@ def default_model(seed: int | None = None):
         temperature=config.TEMPERATURE,
         top_p=config.TOP_P,
         top_k=config.TOP_K,
+        num_ctx=config.NUM_CTX,
         seed=config.SEED if seed is None else seed,
         reasoning=None if reasoning is None else reasoning == "1",
     )

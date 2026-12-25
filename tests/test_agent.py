@@ -131,7 +131,7 @@ def test_default_model_uses_recommended_sampling(monkeypatch):
     monkeypatch.delenv("OSRS_MODEL", raising=False)
     monkeypatch.delenv("OSRS_REASONING", raising=False)
     m = default_model()
-    assert (m.temperature, m.top_p, m.top_k, m.seed) == (0.6, 0.95, 20, 42)
+    assert (m.temperature, m.top_p, m.top_k, m.seed, m.num_ctx) == (0.6, 0.95, 20, 42, 8192)
     assert default_model(seed=43).seed == 43
 
 

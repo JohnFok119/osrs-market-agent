@@ -7,7 +7,7 @@ Goal behind it: an "Ask about this item" box beside the graphs on the Flip Assis
 - [x] **graph-reading-C1 Graph tools.** `history.py` (pure sums), tools `price_graph` and `volume_graph` over the website's ranges (6H, 1D, 7D, 30D, 90D, 1Y), answer kind `time`, and a "Graph open" line that tells the agent what the visitor is looking at. Verify: `uv run pytest tests/test_history.py tests/test_graph_tools.py`.
 - [x] **graph-reading-C2 Bond fix.** `top_margins` leaves the Old school bond out; `flip_margin` keeps its numbers and adds the 10% fee warning. This changes the right answer of held-out question 16 (the bond was first). Verify: `uv run pytest tests/test_tools.py`.
 - [x] **graph-reading-C3 Graph questions.** 20 practice and 20 sealed, on their own snapshot (`tests/fixtures/graph`, 24 items, 2026-12-25). Answers come from `scripts/make_graph_questions.py`, which shares no code with the agent. Sealed set committed before any model run. Verify: `uv run pytest tests/test_graph_questions.py`.
-- [ ] **graph-reading-C4 Benchmark on `qwen3:4b`.** Practice set first (tuning allowed on it only), then the old 40 and the sealed 20, 3 runs each. Verify: 180 saved attempts in `results/`, table in `README.md`.
+- [x] **graph-reading-C4 Benchmark on `qwen3:4b`.** Practice set first (tuning allowed on it only), then the old 40 and the sealed 20, 3 runs each. Verify: 180 saved attempts in `results/`, table in `README.md`. Done 2026-12-25: 177 of 180, sealed set 60 of 60.
 - [ ] **graph-reading-C5 If time is left: `qwen3:8b`** on the same 60 questions. Not part of the stop condition.
 
 ## Autonomy

@@ -1,0 +1,181 @@
+set,id,run,question,expected,got,pass,tool_ok,tools,summary,model,seed,seconds
+sealed,1,1,How high did this get?,4131,4131,True,True,price_graph,,qwen3:4b,42,9.2
+sealed,2,1,whats the bottom price here,9251062,9251062,True,True,price_graph,"The lowest price in the 90-day graph for Old School Bond is 9,251,062 gp.",qwen3:4b,42,33.5
+sealed,3,1,What day and time did this hit its top price?,2026-12-18 13:00,2026-12-18 13:00,True,True,price_graph,The top price for Saradomin brew(4) in the 7-day graph occurred on 2026-12-18 at 13:00 UTC.,qwen3:4b,42,21.5
+sealed,4,1,When could I have bought this for the least?,2026-10-30 18:00,2026-10-30 18:00,True,True,price_graph,,qwen3:4b,42,15.7
+sealed,5,1,Is this up or down over the graph? Give me the percent.,19.1,19.1,True,True,price_graph,The Abyssal whip is up by 19.1% over the 30-day period.,qwen3:4b,42,34.6
+sealed,6,1,"How bad was the worst sudden fall, as a percent?",-3.0,-3.0,True,True,price_graph,The worst sudden fall in Magic logs over the last 30 days was -3.0%.,qwen3:4b,42,36.7
+sealed,7,1,When did it suddenly drop the most?,2026-12-06 00:00,2026-12-06 00:00,True,True,price_graph,,qwen3:4b,42,19.3
+sealed,8,1,How many of these changed hands altogether?,1151045127,1151045127,True,True,volume_graph,"1,151,045,127 Zulrah's scales changed hands over the last 30 days.",qwen3:4b,42,16.1
+sealed,9,1,At what time did trading spike the most?,2026-11-26 12:00,2026-11-26 12:00,True,True,volume_graph,Trading spiked the most at 2026-11-26 12:00,qwen3:4b,42,19.2
+sealed,10,1,What's the most that got traded in a single step on this graph?,3576071,3576071,True,True,volume_graph,The most traded in a single step on the Death rune 7-day graph was 3576071 items.,qwen3:4b,42,19.6
+sealed,11,1,Biggest sudden climb in percent?,15.3,15.3,True,True,price_graph,The biggest sudden climb in percent for Coal over the last 90 days was 15.3%.,qwen3:4b,42,14.4
+sealed,12,1,And the top price today?,1341,1341,True,True,price_graph,The highest price for Anglerfish today is 1341 gp.,qwen3:4b,42,20.5
+sealed,13,1,"Over the past 90 days, what's the most a Blood rune has cost?",359,359,True,True,price_graph,The highest price for Blood rune over the past 90 days was 359 gp.,qwen3:4b,42,17.1
+sealed,14,1,How cheap did the Bandos chestplate get this last week?,15729664,15729664,True,True,find_item price_graph,"The cheapest price for Bandos chestplate last week was 15,729,664 gp.",qwen3:4b,42,41.4
+sealed,15,1,"Looking back one year, when was Prayer potion(4) the most expensive?",2026-10-09 00:00,2026-10-09 00:00,True,True,find_item price_graph,,qwen3:4b,42,48.2
+sealed,16,1,"In the last week, when did Ranarr weed hit its lowest price?",2026-12-20 04:00,2026-12-20 04:00,True,True,price_graph,,qwen3:4b,42,22.8
+sealed,17,1,"What's the sharpest one-step fall for the Nature rune on the 7D chart, in percent?",-4.9,-4.9,True,True,price_graph,The sharpest one-step fall for Nature rune on the 7D chart is -4.9%.,qwen3:4b,42,22.9
+sealed,18,1,Total number of Yew logs traded in the past 7 days?,52354870,52354870,True,True,volume_graph,"52,354,870 Yew logs were traded in the past 7 days.",qwen3:4b,42,23.8
+sealed,19,1,"On the 90D chart, when did the Ghrazi rapier make its biggest upward jump?",2026-10-24 12:00,2026-10-24 12:00,True,True,price_graph,,qwen3:4b,42,26.4
+sealed,20,1,When was Iron ore trading the busiest in the last 24 hours?,2026-12-25 00:50,2026-12-25 00:50,True,True,find_item volume_graph,Iron ore traded the busiest at 2026-12-25 00:50 UTC in the last 24 hours.,qwen3:4b,42,46.1
+sealed,1,2,How high did this get?,4131,4131,True,True,price_graph,The highest price for Dragon bones in the last 30 days was 4131 gp.,qwen3:4b,43,18.4
+sealed,2,2,whats the bottom price here,9251062,9251062,True,True,price_graph,"The lowest price for Old school bond in the 90-day graph is 9,251,062 gp.",qwen3:4b,43,39.8
+sealed,3,2,What day and time did this hit its top price?,2026-12-18 13:00,2026-12-18 13:00,True,True,price_graph,Saradomin brew(4) hit its highest price on 2026-12-18 at 13:00 UTC,qwen3:4b,43,15.5
+sealed,4,2,When could I have bought this for the least?,2026-10-30 18:00,2026-10-30 18:00,True,True,price_graph,,qwen3:4b,43,13.4
+sealed,5,2,Is this up or down over the graph? Give me the percent.,19.1,19.1,True,True,price_graph,Up 19.1%,qwen3:4b,43,38.1
+sealed,6,2,"How bad was the worst sudden fall, as a percent?",-3.0,-3.0,True,True,price_graph,The worst sudden fall in Magic logs over 30 days was a -3.0% drop.,qwen3:4b,43,28.7
+sealed,7,2,When did it suddenly drop the most?,2026-12-06 00:00,2026-12-06 00:00,True,True,price_graph,,qwen3:4b,43,10.3
+sealed,8,2,How many of these changed hands altogether?,1151045127,1151045127,True,True,volume_graph,"1,151,045,127 Zulrah's scales changed hands over the last 30 days.",qwen3:4b,43,27.6
+sealed,9,2,At what time did trading spike the most?,2026-11-26 12:00,2026-11-26 12:00,True,True,volume_graph,,qwen3:4b,43,19.0
+sealed,10,2,What's the most that got traded in a single step on this graph?,3576071,3576071,True,True,volume_graph,The most traded in a single step on the Death rune 7-day graph was 3576071.,qwen3:4b,43,24.4
+sealed,11,2,Biggest sudden climb in percent?,15.3,15.3,True,True,price_graph,The biggest sudden climb in Coal's price over the last 90 days was 15.3%.,qwen3:4b,43,20.9
+sealed,12,2,And the top price today?,1341,1341,True,True,price_graph,The highest price for Anglerfish today was 1341 gp.,qwen3:4b,43,16.2
+sealed,13,2,"Over the past 90 days, what's the most a Blood rune has cost?",359,359,True,True,price_graph,The highest price Blood rune reached over the past 90 days was 359 gp.,qwen3:4b,43,42.0
+sealed,14,2,How cheap did the Bandos chestplate get this last week?,15729664,15729664,True,True,find_item price_graph,"The Bandos chestplate reached its lowest price of 15,729,664 gp this last week.",qwen3:4b,43,82.3
+sealed,15,2,"Looking back one year, when was Prayer potion(4) the most expensive?",2026-10-09 00:00,2026-10-09 00:00,True,True,price_graph,Prayer potion(4) was the most expensive on 2026-10-09 00:00.,qwen3:4b,43,21.2
+sealed,16,2,"In the last week, when did Ranarr weed hit its lowest price?",2026-12-20 04:00,2026-12-20 04:00,True,True,find_item price_graph,Ranarr weed hit its lowest price at 2026-12-20 04:00 UTC in the last week.,qwen3:4b,43,37.8
+sealed,17,2,"What's the sharpest one-step fall for the Nature rune on the 7D chart, in percent?",-4.9,-4.9,True,True,price_graph,The sharpest one-step fall for the Nature rune on the 7D chart is -4.9%.,qwen3:4b,43,40.5
+sealed,18,2,Total number of Yew logs traded in the past 7 days?,52354870,52354870,True,True,find_item volume_graph,"52,354,870 Yew logs were traded in the past 7 days.",qwen3:4b,43,60.5
+sealed,19,2,"On the 90D chart, when did the Ghrazi rapier make its biggest upward jump?",2026-10-24 12:00,2026-10-24 12:00,True,True,price_graph,,qwen3:4b,43,19.7
+sealed,20,2,When was Iron ore trading the busiest in the last 24 hours?,2026-12-25 00:50,2026-12-25 00:50,True,True,volume_graph,,qwen3:4b,43,15.2
+sealed,1,3,How high did this get?,4131,4131,True,True,price_graph,The highest price for Dragon bones over the last 30 days was 4131 gp.,qwen3:4b,44,16.3
+sealed,2,3,whats the bottom price here,9251062,9251062,True,True,price_graph,"The lowest price for Old school bond in the 90-day graph is 9,251,062 gp.",qwen3:4b,44,17.3
+sealed,3,3,What day and time did this hit its top price?,2026-12-18 13:00,2026-12-18 13:00,True,True,price_graph,,qwen3:4b,44,13.7
+sealed,4,3,When could I have bought this for the least?,2026-10-30 18:00,2026-10-30 18:00,True,True,price_graph,,qwen3:4b,44,14.0
+sealed,5,3,Is this up or down over the graph? Give me the percent.,19.1,19.1,True,True,price_graph,Abyssal whip is up by 19.1% over the 30-day graph period.,qwen3:4b,44,31.0
+sealed,6,3,"How bad was the worst sudden fall, as a percent?",-3.0,-3.0,True,True,price_graph,,qwen3:4b,44,19.0
+sealed,7,3,When did it suddenly drop the most?,2026-12-06 00:00,2026-12-06 00:00,True,True,price_graph,,qwen3:4b,44,14.6
+sealed,8,3,How many of these changed hands altogether?,1151045127,1151045127,True,True,volume_graph,"Zulrah's scales traded a total of 1,151,045,127 items over the last 30 days.",qwen3:4b,44,14.7
+sealed,9,3,At what time did trading spike the most?,2026-11-26 12:00,2026-11-26 12:00,True,True,volume_graph,Trading spiked the most for Runite bar at 2026-11-26 12:00 over the last 30 days.,qwen3:4b,44,31.5
+sealed,10,3,What's the most that got traded in a single step on this graph?,3576071,3576071,True,True,volume_graph,The most traded in a single step on the Death rune 7-day graph is 3576071 items.,qwen3:4b,44,17.6
+sealed,11,3,Biggest sudden climb in percent?,15.3,15.3,True,True,price_graph,The biggest sudden climb in percent for Coal over the last 90 days was 15.3%.,qwen3:4b,44,17.4
+sealed,12,3,And the top price today?,1341,1341,True,True,price_graph,The highest price for Anglerfish today is 1341 gp.,qwen3:4b,44,15.7
+sealed,13,3,"Over the past 90 days, what's the most a Blood rune has cost?",359,359,True,True,price_graph,,qwen3:4b,44,21.8
+sealed,14,3,How cheap did the Bandos chestplate get this last week?,15729664,15729664,True,True,find_item price_graph,The Bandos chestplate reached its lowest price of 15729664 gp this last week.,qwen3:4b,44,62.6
+sealed,15,3,"Looking back one year, when was Prayer potion(4) the most expensive?",2026-10-09 00:00,2026-10-09 00:00,True,True,price_graph,,qwen3:4b,44,16.6
+sealed,16,3,"In the last week, when did Ranarr weed hit its lowest price?",2026-12-20 04:00,2026-12-20 04:00,True,True,find_item price_graph,Ranarr weed hit its lowest price of 4817 gp on 2026-12-20 at 04:00 UTC.,qwen3:4b,44,38.7
+sealed,17,3,"What's the sharpest one-step fall for the Nature rune on the 7D chart, in percent?",-4.9,-4.9,True,True,price_graph,The sharpest one-step fall for the Nature rune on the 7D chart is -4.9%.,qwen3:4b,44,48.9
+sealed,18,3,Total number of Yew logs traded in the past 7 days?,52354870,52354870,True,True,volume_graph,The total number of Yew logs traded in the past 7 days is 52354870.,qwen3:4b,44,33.0
+sealed,19,3,"On the 90D chart, when did the Ghrazi rapier make its biggest upward jump?",2026-10-24 12:00,2026-10-24 12:00,True,True,price_graph,,qwen3:4b,44,12.7
+sealed,20,3,When was Iron ore trading the busiest in the last 24 hours?,2026-12-25 00:50,2026-12-25 00:50,True,True,volume_graph,Iron ore was trading the busiest at 2026-12-25 00:50 UTC.,qwen3:4b,44,19.5
+tuned,1,1,What is the flip margin of a Runite bar?,-228,-228,True,True,find_item flip_margin,The flip margin for Runite bar is -228 gp.,qwen3:4b,42,66.6
+tuned,2,1,What is the flip margin of an Old school bond?,187726,187726,True,True,find_item flip_margin,"The flip margin for an Old school bond is 187,726 gp, but it cannot be sold on the Grand Exchange without a 10% fee.",qwen3:4b,42,74.6
+tuned,3,1,What is the flip margin of a Twisted bow?,2842370,2842370,True,True,flip_margin,The flip margin for a Twisted bow is 2842370 gp.,qwen3:4b,42,36.2
+tuned,4,1,What is the flip margin of a Feather?,1,1,True,True,find_item flip_margin,The flip margin for Feather is 1 gp.,qwen3:4b,42,57.8
+tuned,5,1,What is the current instant-sell price of a Shark?,720,720,True,True,find_item get_latest_price,The current instant-sell price of a Shark is 720 gp.,qwen3:4b,42,19.6
+tuned,6,1,How many Runite bars were traded in the last hour?,52574,52574,True,True,get_volume,52574 Runite bars were traded in the last hour.,qwen3:4b,42,23.8
+tuned,7,1,"What are the top 3 members items by flip margin, counting only items with at least 100 trades in the last hour?","['Shark', 'Blood rune', 'Saradomin brew(4)']","['Shark', 'Blood rune', 'Saradomin brew(4)']",True,True,top_margins,"The top 3 members items by flip margin with at least 100 trades in the last hour are Shark, Blood rune, and Saradomin brew(4).",qwen3:4b,42,30.9
+tuned,8,1,"How much has the price of an Abyssal whip changed over the last 7 days, in percent to one decimal?",-2.5,-2.5,True,True,find_item price_change,The price of an Abyssal whip has changed by -2.5% over the last 7 days.,qwen3:4b,42,75.6
+tuned,9,1,"What is the ROI of flipping an Old school bond, in percent to one decimal?",1.7,1.7,True,True,find_item flip_margin,"The ROI of flipping an Old school bond is 1.7% (note: bonds cannot be sold on the Grand Exchange without a 10% fee, so this is a theoretical calculation)",qwen3:4b,42,82.6
+tuned,10,1,How much profit would I make flipping a full buy limit of Runite bars?,-2280000,-2280000,True,True,find_item flip_margin,"Flipping a full buy limit of Runite bars would result in a loss of 2,280,000 gp.",qwen3:4b,42,55.6
+tuned,1,2,What is the flip margin of a Runite bar?,-228,-228,True,True,find_item flip_margin,,qwen3:4b,43,66.9
+tuned,2,2,What is the flip margin of an Old school bond?,187726,187726,True,True,find_item flip_margin,"The flip margin for an Old school bond is 187,726 gp per item, but this is not a real flip as bonds cannot be sold without a 10% fee.",qwen3:4b,43,119.0
+tuned,3,2,What is the flip margin of a Twisted bow?,2842370,2842370,True,True,find_item flip_margin,,qwen3:4b,43,33.5
+tuned,4,2,What is the flip margin of a Feather?,1,1,True,True,flip_margin,The flip margin of a Feather is 1 gp.,qwen3:4b,43,30.2
+tuned,5,2,What is the current instant-sell price of a Shark?,720,720,True,True,find_item get_latest_price,The current instant-sell price of Shark is 720 gp.,qwen3:4b,43,42.0
+tuned,6,2,How many Runite bars were traded in the last hour?,52574,52574,True,True,get_volume,"52,574 Runite bars were traded in the last hour",qwen3:4b,43,46.6
+tuned,7,2,"What are the top 3 members items by flip margin, counting only items with at least 100 trades in the last hour?","['Shark', 'Blood rune', 'Saradomin brew(4)']","['Shark', 'Blood rune', 'Saradomin brew(4)']",True,True,top_margins,"The top 3 members items by flip margin with at least 100 trades in the last hour are Shark, Blood rune, and Saradomin brew(4).",qwen3:4b,43,33.2
+tuned,8,2,"How much has the price of an Abyssal whip changed over the last 7 days, in percent to one decimal?",-2.5,-2.5,True,True,find_item price_change,The price of Abyssal whip has decreased by 2.5% over the last 7 days.,qwen3:4b,43,61.2
+tuned,9,2,"What is the ROI of flipping an Old school bond, in percent to one decimal?",1.7,1.7,True,True,find_item flip_margin,The ROI of flipping an Old school bond is 1.7% (per the Grand Exchange market data).,qwen3:4b,43,76.5
+tuned,10,2,How much profit would I make flipping a full buy limit of Runite bars?,-2280000,-2280000,True,True,find_item flip_margin,"Flipping a full buy limit of Runite bars would result in a loss of 2,280,000 gp.",qwen3:4b,43,77.4
+tuned,1,3,What is the flip margin of a Runite bar?,-228,-228,True,True,find_item flip_margin,,qwen3:4b,44,47.3
+tuned,2,3,What is the flip margin of an Old school bond?,187726,187726,True,True,find_item flip_margin,"The flip margin for an Old school bond is 187,726 gp.",qwen3:4b,44,116.7
+tuned,3,3,What is the flip margin of a Twisted bow?,2842370,2842370,True,True,find_item flip_margin,The flip margin for a Twisted bow is 2842370 gp.,qwen3:4b,44,45.6
+tuned,4,3,What is the flip margin of a Feather?,1,1,True,True,find_item flip_margin,The flip margin of a Feather is 1 gp.,qwen3:4b,44,56.9
+tuned,5,3,What is the current instant-sell price of a Shark?,720,720,True,True,get_latest_price,The current instant-sell price of a Shark is 720 gp.,qwen3:4b,44,21.4
+tuned,6,3,How many Runite bars were traded in the last hour?,52574,52574,True,True,get_volume,52574 Runite bars were traded in the last hour.,qwen3:4b,44,51.8
+tuned,7,3,"What are the top 3 members items by flip margin, counting only items with at least 100 trades in the last hour?","['Shark', 'Blood rune', 'Saradomin brew(4)']","['Shark', 'Blood rune', 'Saradomin brew(4)']",True,True,top_margins,"The top 3 member items by flip margin with at least 100 trades in the last hour are Shark, Blood rune, and Saradomin brew(4).",qwen3:4b,44,31.3
+tuned,8,3,"How much has the price of an Abyssal whip changed over the last 7 days, in percent to one decimal?",-2.5,-2.5,True,True,find_item price_change,The price of Abyssal whip has decreased by 2.5% over the last 7 days.,qwen3:4b,44,74.3
+tuned,9,3,"What is the ROI of flipping an Old school bond, in percent to one decimal?",1.7,1.7,True,True,find_item flip_margin,"The ROI for flipping an Old school bond is 1.7% (calculated using the Grand Exchange flip margin tool, though note: bonds cannot be sold without a 10% fee).",qwen3:4b,44,52.5
+tuned,10,3,How much profit would I make flipping a full buy limit of Runite bars?,-2280000,-2280000,True,True,find_item flip_margin,"Flipping a full buy limit of 10,000 Runite bars would result in a profit of -2,280,000 gp (a loss).",qwen3:4b,44,49.9
+heldout,1,1,"If I buy Dragon bones and sell them straight back, how much do I make per bone after tax?",-22,-22,True,True,find_item flip_margin,You lose 22 gp per Dragon bone after tax.,qwen3:4b,42,60.0
+heldout,2,1,how much profit is there in flipping one elysian spirit shield,999997,999997,True,True,find_item flip_margin,"Flipping one Elysian spirit shield yields 999,997 gp profit after tax.",qwen3:4b,42,88.9
+heldout,3,1,Chisels: what's the gp margin on one flip?,11,11,True,True,find_item flip_margin,The gp margin on one flip of Chisel is 11 gp.,qwen3:4b,42,69.3
+heldout,4,1,Is there any margin on Lobsters right now? Give me the gp per lobster.,0,0,True,True,find_item flip_margin,There is no margin on Lobster right now; the profit per lobster is 0 gp.,qwen3:4b,42,63.7
+heldout,5,1,How much gp do I make on each Air rune I flip?,1,1,True,True,flip_margin,You make 1 gp profit per Air rune flip after tax.,qwen3:4b,42,48.1
+heldout,6,1,Would flipping Ranarr weed make or lose money? Give the gp per herb after tax.,-81,-81,True,True,find_item flip_margin,"Flipping Ranarr weed loses money, with a profit of -81 gp per herb after tax.",qwen3:4b,42,91.4
+heldout,7,1,What's the after-tax flip margin on a Toxic blowpipe (empty)?,20925,20925,True,True,flip_margin,The after-tax flip margin for Toxic blowpipe (empty) is 20925 gp per item.,qwen3:4b,42,39.7
+heldout,8,1,Spade flipping - how many gp profit per spade?,5,5,True,True,find_item flip_margin,Spade flipping yields 5 gp profit per spade after tax.,qwen3:4b,42,50.1
+heldout,9,1,How much would I have to pay to instantly buy a Bandos chestplate?,18565520,18565520,True,True,find_item get_latest_price,You would have to pay 18565520 gp to instantly buy a Bandos chestplate.,qwen3:4b,42,87.5
+heldout,10,1,"If I dump my Magic logs on the GE right now, how much does each one sell for?",622,622,True,True,find_item get_latest_price,Each Magic log sells for 622 gp on the Grand Exchange.,qwen3:4b,42,35.3
+heldout,11,1,What's the instant-buy price of Zulrah's scales?,119,119,True,True,get_latest_price,,qwen3:4b,42,23.5
+heldout,12,1,What would I get for instantly selling one Abyssal whip?,624000,624000,True,True,get_latest_price,You would get 624000 gp for instantly selling one Abyssal whip.,qwen3:4b,42,92.7
+heldout,13,1,How busy is the Coal market? How many were traded in the past hour?,1988376,1988376,True,True,get_volume,"1,988,376 coal were traded in the past hour.",qwen3:4b,42,27.4
+heldout,14,1,How many Armadyl crossbows changed hands in the last hour?,35,35,True,True,find_item get_volume,35 Armadyl crossbows changed hands in the last hour,qwen3:4b,42,38.6
+heldout,15,1,Give me the last-hour trade count for Prayer potion(4).,65811,65811,True,True,get_volume,,qwen3:4b,42,18.1
+heldout,16,1,Which 3 free-to-play items have the biggest flip margin?,"['Hammer', 'Chisel', 'Spade']","['Hammer', 'Chisel', 'Spade']",True,True,top_margins,"The 3 free-to-play items with the biggest flip margins are Hammer (14 gp), Chisel (11 gp), and Spade (5 gp).",qwen3:4b,42,40.6
+heldout,17,1,"List the top 5 items to flip by margin, only counting items with at least 1,000 trades in the last hour.","['Chisel', 'Shark', 'Blood rune', 'Saradomin brew(4)', 'Steel cannonball']","['Chisel', 'Shark', 'Blood rune', 'Saradomin brew(4)', 'Steel cannonball']",True,True,top_margins,"The top 5 items to flip by margin with at least 1,000 trades in the last hour are: Chisel, Shark, Blood rune, Saradomin brew(4), and Steel cannonball.",qwen3:4b,42,35.2
+heldout,18,1,"What are the 4 best members items to flip by margin with at least 50,000 trades an hour?","['Shark', 'Blood rune', 'Saradomin brew(4)', 'Steel cannonball']","['Shark', 'Blood rune', 'Saradomin brew(4)', 'Steel cannonball']",True,True,top_margins,"The 4 best members items to flip by margin with at least 50,000 trades per hour are Shark, Blood rune, Saradomin brew(4), and Steel cannonball.",qwen3:4b,42,29.0
+heldout,19,1,"What's the single best F2P item to flip by margin if it needs at least 10,000 trades an hour?",['Gold bar'],['Gold bar'],True,True,top_margins,"The single best F2P item to flip by margin with at least 10,000 trades an hour is Gold bar, yielding a 2 gp margin per item.",qwen3:4b,42,63.2
+heldout,20,1,By what percent has the Twisted bow price moved over the last 30 days? One decimal place.,-1.4,-1.4,True,True,price_change,The Twisted bow price has moved by -1.4% over the last 30 days.,qwen3:4b,42,50.0
+heldout,21,1,Has the Old school bond gone up or down this past week? Give the percent change to one decimal.,4.6,4.6,True,True,find_item price_change,The Old school bond has gone up by 4.6% this past week.,qwen3:4b,42,73.7
+heldout,22,1,"How much did the Shark price change over the last day, as a percent to one decimal?",-1.3,-1.3,True,True,find_item price_change,The Shark price changed by -1.3% over the last day.,qwen3:4b,42,77.1
+heldout,23,1,"What's the 14-day price change of Death runes in percent, one decimal?",2.0,2.0,True,True,price_change,The 14-day price change for Death runes is 2.0%.,qwen3:4b,42,44.7
+heldout,24,1,"What return on investment does flipping a Toxic blowpipe (empty) give, in percent to one decimal?",0.3,0.3,True,True,flip_margin,Flipping a Toxic blowpipe (empty) gives a return on investment of 0.3%.,qwen3:4b,42,87.8
+heldout,25,1,"What's the ROI on a Chisel flip, as a percent to one decimal?",16.9,16.9,True,True,flip_margin,The ROI on a Chisel flip is 16.9%,qwen3:4b,42,38.1
+heldout,26,1,"Percent return on flipping a Spade, to one decimal?",2.2,2.2,True,True,find_item flip_margin,The percent return on flipping a Spade is 2.2%.,qwen3:4b,42,78.7
+heldout,27,1,"If I flip a full buy limit of Chisels, what's my total profit?",440,440,True,True,flip_margin,Flipping a full buy limit of Chisels (40 items) gives a profit of 440 gp.,qwen3:4b,42,35.8
+heldout,28,1,Total profit from flipping one full GE buy limit of Toxic blowpipe (empty)?,167400,167400,True,True,flip_margin,The total profit from flipping one full GE buy limit of Toxic blowpipe (empty) is 167400 gp.,qwen3:4b,42,61.4
+heldout,29,1,How much would I make flipping my whole buy limit of Air runes?,50000,50000,True,True,find_item flip_margin,"Flipping your entire buy limit of Air runes would yield 50,000 gp profit.",qwen3:4b,42,58.6
+heldout,30,1,how much do steel cannonballs make per flip after tax,4,4,True,True,flip_margin,Steel cannonballs make 4 gp per flip after tax.,qwen3:4b,42,53.5
+heldout,1,2,"If I buy Dragon bones and sell them straight back, how much do I make per bone after tax?",-22,-22,True,True,find_item flip_margin,You lose 22 gp per Dragon bone after tax when flipping immediately.,qwen3:4b,43,82.2
+heldout,2,2,how much profit is there in flipping one elysian spirit shield,999997,999997,True,True,find_item flip_margin,"Flipping one Elysian spirit shield yields a profit of 999,997 gp after tax.",qwen3:4b,43,91.2
+heldout,3,2,Chisels: what's the gp margin on one flip?,11,11,True,True,find_item flip_margin,The gp margin on one Chisel flip is 11 gp.,qwen3:4b,43,68.5
+heldout,4,2,Is there any margin on Lobsters right now? Give me the gp per lobster.,0,0,True,True,find_item flip_margin,There is 0 gp profit per lobster right now.,qwen3:4b,43,44.0
+heldout,5,2,How much gp do I make on each Air rune I flip?,1,1,True,True,flip_margin,You make 1 gp per Air rune flip.,qwen3:4b,43,59.1
+heldout,6,2,Would flipping Ranarr weed make or lose money? Give the gp per herb after tax.,-81,-81,True,True,find_item flip_margin,Flipping Ranarr weed loses 81 gp per herb after tax.,qwen3:4b,43,103.9
+heldout,7,2,What's the after-tax flip margin on a Toxic blowpipe (empty)?,20925,20925,True,True,find_item flip_margin,The after-tax flip margin for Toxic blowpipe (empty) is 20925 gp per item.,qwen3:4b,43,50.4
+heldout,8,2,Spade flipping - how many gp profit per spade?,5,5,True,True,find_item flip_margin,5 gp profit per spade,qwen3:4b,43,58.8
+heldout,9,2,How much would I have to pay to instantly buy a Bandos chestplate?,18565520,18565520,True,True,find_item get_latest_price,You would have to pay 18565520 gp to instantly buy a Bandos chestplate.,qwen3:4b,43,93.9
+heldout,10,2,"If I dump my Magic logs on the GE right now, how much does each one sell for?",622,622,True,True,find_item get_latest_price,Each Magic log sells for 622 gp on the Grand Exchange.,qwen3:4b,43,98.1
+heldout,11,2,What's the instant-buy price of Zulrah's scales?,119,119,True,True,get_latest_price,The instant-buy price of Zulrah's scales is 119 gp.,qwen3:4b,43,27.2
+heldout,12,2,What would I get for instantly selling one Abyssal whip?,624000,624000,True,True,get_latest_price,You would get 624000 gp for instantly selling one Abyssal whip.,qwen3:4b,43,31.8
+heldout,13,2,How busy is the Coal market? How many were traded in the past hour?,1988376,1988376,True,True,get_volume,"The Coal market traded 1,988,376 items in the past hour.",qwen3:4b,43,16.8
+heldout,14,2,How many Armadyl crossbows changed hands in the last hour?,35,35,True,True,find_item get_volume,35 Armadyl crossbows changed hands in the last hour.,qwen3:4b,43,55.5
+heldout,15,2,Give me the last-hour trade count for Prayer potion(4).,65811,65811,True,True,get_volume,The last-hour trade count for Prayer potion(4) is 65811.,qwen3:4b,43,36.3
+heldout,16,2,Which 3 free-to-play items have the biggest flip margin?,"['Hammer', 'Chisel', 'Spade']","['Hammer', 'Chisel', 'Spade']",True,True,top_margins,"The 3 free-to-play items with the biggest flip margin are Hammer, Chisel, and Spade.",qwen3:4b,43,31.3
+heldout,17,2,"List the top 5 items to flip by margin, only counting items with at least 1,000 trades in the last hour.","['Chisel', 'Shark', 'Blood rune', 'Saradomin brew(4)', 'Steel cannonball']","['Chisel', 'Shark', 'Blood rune', 'Saradomin brew(4)', 'Steel cannonball']",True,True,top_margins,"The top 5 items to flip by margin with at least 1,000 trades in the last hour are Chisel, Shark, Blood rune, Saradomin brew(4), and Steel cannonball.",qwen3:4b,43,43.1
+heldout,18,2,"What are the 4 best members items to flip by margin with at least 50,000 trades an hour?","['Shark', 'Blood rune', 'Saradomin brew(4)', 'Steel cannonball']","['Shark', 'Blood rune', 'Saradomin brew(4)', 'Steel cannonball']",True,True,top_margins,"The 4 best members items to flip by margin with at least 50,000 trades per hour are: Shark, Blood rune, Saradomin brew(4), and Steel cannonball.",qwen3:4b,43,20.8
+heldout,19,2,"What's the single best F2P item to flip by margin if it needs at least 10,000 trades an hour?",['Gold bar'],['Gold bar'],True,True,top_margins,"The single best F2P item to flip by margin with at least 10,000 trades per hour is Gold bar.",qwen3:4b,43,36.9
+heldout,20,2,By what percent has the Twisted bow price moved over the last 30 days? One decimal place.,-1.4,-1.4,True,True,find_item price_change,The Twisted bow price has moved by -1.4% over the last 30 days.,qwen3:4b,43,80.8
+heldout,21,2,Has the Old school bond gone up or down this past week? Give the percent change to one decimal.,4.6,,False,False,find_item price_graph,"The item ""Old school bond"" was found, but there is no price history available for this item in the 7-day time range.",qwen3:4b,43,109.6
+heldout,22,2,"How much did the Shark price change over the last day, as a percent to one decimal?",-1.3,,False,False,find_item price_graph,The price history for Shark is not available for the last day.,qwen3:4b,43,77.9
+heldout,23,2,"What's the 14-day price change of Death runes in percent, one decimal?",2.0,2.0,True,True,price_change,The 14-day price change for Death runes is 2.0%.,qwen3:4b,43,44.3
+heldout,24,2,"What return on investment does flipping a Toxic blowpipe (empty) give, in percent to one decimal?",0.3,0.3,True,True,flip_margin,Flipping a Toxic blowpipe (empty) gives a return on investment of 0.3%,qwen3:4b,43,74.0
+heldout,25,2,"What's the ROI on a Chisel flip, as a percent to one decimal?",16.9,16.9,True,True,find_item flip_margin,The ROI on a Chisel flip is 16.9%,qwen3:4b,43,67.4
+heldout,26,2,"Percent return on flipping a Spade, to one decimal?",2.2,2.2,True,True,find_item flip_margin,The percent return on flipping a Spade is 2.2%,qwen3:4b,43,104.3
+heldout,27,2,"If I flip a full buy limit of Chisels, what's my total profit?",440,440,True,True,find_item flip_margin,Flipping a full buy limit (40) of Chisels yields a total profit of 440 gp.,qwen3:4b,43,84.0
+heldout,28,2,Total profit from flipping one full GE buy limit of Toxic blowpipe (empty)?,167400,167400,True,True,find_item flip_margin,The total profit from flipping one full GE buy limit (8 items) of Toxic blowpipe (empty) is 167400 gp.,qwen3:4b,43,59.6
+heldout,29,2,How much would I make flipping my whole buy limit of Air runes?,50000,50000,True,True,find_item flip_margin,Flipping your entire 4-hour buy limit of Air runes would yield 50000 gp profit.,qwen3:4b,43,82.8
+heldout,30,2,how much do steel cannonballs make per flip after tax,4,4,True,True,find_item flip_margin,,qwen3:4b,43,68.6
+heldout,1,3,"If I buy Dragon bones and sell them straight back, how much do I make per bone after tax?",-22,-22,True,True,find_item flip_margin,You lose 22 gp per Dragon bone after tax.,qwen3:4b,44,79.3
+heldout,2,3,how much profit is there in flipping one elysian spirit shield,999997,999997,True,True,find_item flip_margin,"Flipping one Elysian spirit shield yields 999,997 gp profit after tax.",qwen3:4b,44,101.0
+heldout,3,3,Chisels: what's the gp margin on one flip?,11,11,True,True,find_item flip_margin,The gp margin on one Chisel flip is 11 gp.,qwen3:4b,44,48.1
+heldout,4,3,Is there any margin on Lobsters right now? Give me the gp per lobster.,0,0,True,True,find_item flip_margin,There's no margin on Lobster right now. The profit per lobster is 0 gp.,qwen3:4b,44,65.3
+heldout,5,3,How much gp do I make on each Air rune I flip?,1,1,True,True,find_item flip_margin,You make 1 gp profit per Air rune flip after tax.,qwen3:4b,44,62.1
+heldout,6,3,Would flipping Ranarr weed make or lose money? Give the gp per herb after tax.,-81,-81,True,True,find_item flip_margin,,qwen3:4b,44,98.3
+heldout,7,3,What's the after-tax flip margin on a Toxic blowpipe (empty)?,20925,20925,True,True,find_item flip_margin,The after-tax flip margin for Toxic blowpipe (empty) is 20925 gp.,qwen3:4b,44,63.2
+heldout,8,3,Spade flipping - how many gp profit per spade?,5,5,True,True,find_item flip_margin,Spade flipping yields 5 gp profit per spade.,qwen3:4b,44,79.2
+heldout,9,3,How much would I have to pay to instantly buy a Bandos chestplate?,18565520,18565520,True,True,find_item get_latest_price,"You would have to pay 18,565,520 gp to instantly buy a Bandos chestplate.",qwen3:4b,44,57.9
+heldout,10,3,"If I dump my Magic logs on the GE right now, how much does each one sell for?",622,622,True,True,find_item get_latest_price,Each Magic log sells for 622 gp on the Grand Exchange right now.,qwen3:4b,44,53.0
+heldout,11,3,What's the instant-buy price of Zulrah's scales?,119,119,True,True,get_latest_price,The instant-buy price of Zulrah's scales is 119 gp.,qwen3:4b,44,21.2
+heldout,12,3,What would I get for instantly selling one Abyssal whip?,624000,624000,True,True,find_item get_latest_price,"You would get 624,000 gp for instantly selling one Abyssal whip.",qwen3:4b,44,60.8
+heldout,13,3,How busy is the Coal market? How many were traded in the past hour?,1988376,1988376,True,True,find_item get_volume,"1,988,376 coal were traded in the past hour.",qwen3:4b,44,70.4
+heldout,14,3,How many Armadyl crossbows changed hands in the last hour?,35,35,True,True,find_item get_volume,35 Armadyl crossbows were traded in the last hour.,qwen3:4b,44,38.2
+heldout,15,3,Give me the last-hour trade count for Prayer potion(4).,65811,65811,True,True,get_volume,The last-hour trade count for Prayer potion(4) is 65811.,qwen3:4b,44,28.8
+heldout,16,3,Which 3 free-to-play items have the biggest flip margin?,"['Hammer', 'Chisel', 'Spade']","['Hammer', 'Chisel', 'Spade']",True,True,top_margins,"The 3 free-to-play items with the biggest flip margins are Hammer (14 gp), Chisel (11 gp), and Spade (5 gp).",qwen3:4b,44,32.3
+heldout,17,3,"List the top 5 items to flip by margin, only counting items with at least 1,000 trades in the last hour.","['Chisel', 'Shark', 'Blood rune', 'Saradomin brew(4)', 'Steel cannonball']","['Chisel', 'Shark', 'Blood rune', 'Saradomin brew(4)', 'Steel cannonball']",True,True,top_margins,"Top 5 items to flip by margin with at least 1,000 trades in the last hour.",qwen3:4b,44,27.8
+heldout,18,3,"What are the 4 best members items to flip by margin with at least 50,000 trades an hour?","['Shark', 'Blood rune', 'Saradomin brew(4)', 'Steel cannonball']","['Shark', 'Blood rune', 'Saradomin brew(4)', 'Steel cannonball']",True,True,top_margins,"The 4 best member items to flip by margin with at least 50,000 trades per hour: Shark (5 gp), Blood rune (4 gp), Saradomin brew(4) (4 gp), and Steel cannonball (4 gp).",qwen3:4b,44,24.0
+heldout,19,3,"What's the single best F2P item to flip by margin if it needs at least 10,000 trades an hour?",['Gold bar'],['Gold bar'],True,True,top_margins,"The single best F2P item to flip by margin with at least 10,000 trades per hour is Gold bar.",qwen3:4b,44,46.3
+heldout,20,3,By what percent has the Twisted bow price moved over the last 30 days? One decimal place.,-1.4,-1.4,True,True,price_change,The Twisted bow price has moved by -1.4% over the last 30 days.,qwen3:4b,44,35.7
+heldout,21,3,Has the Old school bond gone up or down this past week? Give the percent change to one decimal.,4.6,4.6,True,True,find_item price_change,Old school bond has gone up by 4.6% this past week.,qwen3:4b,44,87.9
+heldout,22,3,"How much did the Shark price change over the last day, as a percent to one decimal?",-1.3,-1.3,True,True,find_item price_change,The Shark price changed by -1.3% over the last day.,qwen3:4b,44,71.7
+heldout,23,3,"What's the 14-day price change of Death runes in percent, one decimal?",2.0,2.0,True,True,price_change,The 14-day price change for Death rune is 2.0%.,qwen3:4b,44,19.8
+heldout,24,3,"What return on investment does flipping a Toxic blowpipe (empty) give, in percent to one decimal?",0.3,30.0,False,True,find_item flip_margin,Flipping a Toxic blowpipe (empty) gives a 30.0% return on investment.,qwen3:4b,44,82.0
+heldout,25,3,"What's the ROI on a Chisel flip, as a percent to one decimal?",16.9,16.9,True,True,flip_margin,The ROI on a Chisel flip is 16.9%.,qwen3:4b,44,24.8
+heldout,26,3,"Percent return on flipping a Spade, to one decimal?",2.2,2.2,True,True,flip_margin,The percent return on flipping a Spade is 2.2%.,qwen3:4b,44,51.5
+heldout,27,3,"If I flip a full buy limit of Chisels, what's my total profit?",440,440,True,True,find_item flip_margin,Flipping a full buy limit (40 chisels) of Chisel yields a total profit of 440 gp.,qwen3:4b,44,69.1
+heldout,28,3,Total profit from flipping one full GE buy limit of Toxic blowpipe (empty)?,167400,167400,True,True,find_item flip_margin,The total profit from flipping one full GE buy limit of Toxic blowpipe (empty) is 167400 gp.,qwen3:4b,44,63.3
+heldout,29,3,How much would I make flipping my whole buy limit of Air runes?,50000,50000,True,True,find_item flip_margin,"You would make 50,000 gp flipping your whole buy limit of Air runes.",qwen3:4b,44,44.2
+heldout,30,3,how much do steel cannonballs make per flip after tax,4,4,True,True,flip_margin,Steel cannonballs make 4 gp per flip after tax.,qwen3:4b,44,47.5

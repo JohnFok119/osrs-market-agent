@@ -1,22 +1,27 @@
 """Price data sources: live OSRS Wiki API or a saved fixture snapshot.
 
 Timeseries points are daily (timestep 86400) from /timeseries?lookback=1y.
+History points come from the v1 API in the four steps the website's graphs use (whole-gp prices).
 """
 from __future__ import annotations
 
 import json
 import os
 import time
+from datetime import datetime
 from pathlib import Path
 from typing import Protocol
 
 import httpx
 
 BASE_URL = "https://prices.runescape.wiki/api/v2/osrs"
+HISTORY_URL = "https://prices.runescape.wiki/api/v1/osrs/timeseries"
 USER_AGENT = "osrs-market-agent-learning-project"
 REPO_ROOT = Path(__file__).resolve().parents[2]
 FIXTURE_DIR = REPO_ROOT / "tests" / "fixtures" / "snapshot"
+GRAPH_FIXTURE_DIR = REPO_ROOT / "tests" / "fixtures" / "graph"
 MAPPING_TTL_S = 24 * 3600
+HISTORY_KEYS = ("timestamp", "avgHighPrice", "highPriceVolume", "avgLowPrice", "lowPriceVolume")
 
 
 class PriceSource(Protocol):
@@ -24,6 +29,8 @@ class PriceSource(Protocol):
     def latest(self) -> dict[int, dict]: ...
     def one_hour(self) -> dict[int, dict]: ...
     def timeseries(self, item_id: int, lookback_days: int) -> list[dict]: ...
+    def history(self, item_id: int, step: str) -> list[dict]: ...
+    def now(self) -> float: ...
 
 
 def _int_keys(payload: dict) -> dict[int, dict]:
@@ -72,6 +79,12 @@ class LivePriceSource:
             self._get("/timeseries", id=item_id, lookback="1y"), lookback_days
         )
 
+    def history(self, item_id: int, step: str) -> list[dict]:
+        return self._get(HISTORY_URL, id=item_id, timestep=step)["data"]
+
+    def now(self) -> float:
+        return time.time()
+
 
 class FixturePriceSource:
     def __init__(self, dir: Path):
@@ -91,6 +104,16 @@ class FixturePriceSource:
 
     def timeseries(self, item_id: int, lookback_days: int) -> list[dict]:
         return _trim_series(self._read("timeseries", f"{item_id}.json"), lookback_days)
+
+    def history(self, item_id: int, step: str) -> list[dict]:
+        """Saved as short rows in HISTORY_KEYS order. [] when this snapshot has none."""
+        if not (self.dir / "history" / step / f"{item_id}.json").exists():
+            return []
+        return [dict(zip(HISTORY_KEYS, row))
+                for row in self._read("history", step, f"{item_id}.json")]
+
+    def now(self) -> float:
+        return datetime.fromisoformat(self._read("meta.json")["taken_utc"]).timestamp()
 
 
 def get_source() -> PriceSource:

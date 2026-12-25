@@ -4,6 +4,11 @@ from __future__ import annotations
 TAX_RATE_PERCENT = 2
 TAX_CAP = 5_000_000
 TAX_FLOOR_PRICE = 50
+# A bond bought on the Exchange cannot be sold on until 10% of its price is paid
+# (OSRS Wiki, "Old school bond"), so its gap is never a real flip. The website says so too.
+BOND_ID = 13190
+BOND_WARNING = ("Not a real flip: a bond bought on the Grand Exchange cannot be sold on "
+                "until a 10% fee is paid.")
 
 # Source: OSRS Wiki, Category:Items_exempt_from_Grand_Exchange_tax and Grand Exchange#Convenience fee and item sink (2% tax, floor, 5M cap per item, exemptions added 29 May 2025). Names mapped to /mapping names on 2026-12-01; Energy potion listed by the wiki without a dose: all four doses assumed exempt.
 EXEMPT: frozenset[str] = frozenset({

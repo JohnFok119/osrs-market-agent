@@ -2,6 +2,7 @@ import json
 
 import pytest
 
+from osrs_agent import market
 from osrs_agent.prices import FIXTURE_DIR, FixturePriceSource
 from osrs_agent.tools import make_tools
 
@@ -14,7 +15,8 @@ def tools(tmp_path):
 
 def test_tool_names(tools):
     assert set(tools) == {"find_item", "get_latest_price", "get_volume", "flip_margin",
-                          "top_margins", "price_change", "add_to_watchlist"}
+                          "top_margins", "price_change", "price_graph", "volume_graph",
+                          "add_to_watchlist"}
 
 
 def test_find_item_exact_case_insensitive(tools):
@@ -55,7 +57,21 @@ def test_flip_bond_exempt(tools):
     # roi 187726/11312274*100 = 1.6595 -> 1.7; limit 100 -> 18772600
     assert tools["flip_margin"].invoke({"item": "Old school bond"}) == {
         "item": "Old school bond", "buy": 11312274, "sell": 11500000, "tax": 0,
-        "margin": 187726, "roi_percent": 1.7, "buy_limit": 100, "profit_per_limit": 18772600}
+        "margin": 187726, "roi_percent": 1.7, "buy_limit": 100, "profit_per_limit": 18772600,
+        "warning": market.BOND_WARNING}
+
+
+def test_top_margins_leaves_the_bond_out(tools):
+    # the bond has the biggest free-to-play gap (187726) but cannot be sold on without a 10% fee
+    # next: Hammer 93-79 = 14, Chisel 76-65 = 11, Spade 230-225 = 5 (all three tax exempt)
+    rows = tools["top_margins"].invoke({"n": 3, "members": False})
+    assert [(r["item"], r["margin"]) for r in rows] == [("Hammer", 14), ("Chisel", 11), ("Spade", 5)]
+    everything = tools["top_margins"].invoke({"n": 50})
+    assert "Old school bond" not in [r["item"] for r in everything]
+
+
+def test_only_the_bond_carries_a_warning(tools):
+    assert "warning" not in tools["flip_margin"].invoke({"item": "Shark"})
 
 
 def test_flip_twisted_bow_tax_capped(tools):

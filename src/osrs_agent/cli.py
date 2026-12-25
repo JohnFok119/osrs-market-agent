@@ -27,6 +27,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f"{answer.value_gp:,} gp")
     elif answer.kind == "percent" and answer.value_percent is not None:
         print(f"{answer.value_percent}%")
+    elif answer.kind == "time":
+        print(f"{answer.value_time} UTC")
     elif answer.kind == "list":
         print(", ".join(answer.items))
     return 0

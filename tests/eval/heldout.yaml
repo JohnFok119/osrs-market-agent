@@ -1,6 +1,7 @@
 # Held-out eval: 30 questions written 2026-12-15, after the agent was finished.
 # New wording and mostly new items. Rule: nothing in the agent (prompt, tools, middleware)
 # is changed to make these pass. Answers worked out by hand from tests/fixtures/snapshot.
+# Changed 2026-12-25: the right answer to 16, when the bond stopped counting as a flip.
 # Snapshot GE tax exempt items: Chisel, Hammer, Lobster, Old school bond, Spade.
 # tax = 0 if exempt or sell < 50, else min(sell*2//100, 5000000); margin = high - low - tax.
 - id: 1
@@ -96,9 +97,9 @@
 - id: 16
   question: "Which 3 free-to-play items have the biggest flip margin?"
   expected_tool: top_margins
-  expected: ["Old school bond", "Hammer", "Chisel"]
+  expected: ["Hammer", "Chisel", "Spade"]
   answer_field: items
-  arithmetic: "F2P margins: Old school bond 11500000-11312274-0=187726, Hammer 93-79-0=14 (exempt), Chisel 76-65-0=11 (exempt); next Spade 5, so no tie at the cutoff"
+  arithmetic: "F2P margins (bond left out, it cannot be sold on without a 10% fee): Hammer 93-79-0=14 (exempt), Chisel 76-65-0=11 (exempt); Spade 230-225-0=5 (exempt); next Gold bar 2, so no tie at the cutoff"
 - id: 17
   question: "List the top 5 items to flip by margin, only counting items with at least 1,000 trades in the last hour."
   expected_tool: top_margins

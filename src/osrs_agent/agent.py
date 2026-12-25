@@ -22,7 +22,7 @@ from osrs_agent import config
 from osrs_agent.tools import make_tools
 
 ANSWER_SHAPE = (
-    "Answer shape: gp amounts and counts (margin, price, profit, volume) -> kind number with value_gp; percentages (ROI, price change) -> kind percent with value_percent; rankings -> kind list with items (item names only); not found, off-topic or trade requests -> kind refusal.")
+    "Answer shape: gp amounts and counts (margin, price, profit, volume) -> kind number with value_gp; percentages (ROI, price change) -> kind percent with value_percent; when something happened -> kind time with value_time copied from the tool; rankings -> kind list with items (item names only); not found, off-topic or trade requests -> kind refusal.")
 
 SYSTEM_PROMPT = """You answer Old School RuneScape Grand Exchange market questions only.
 Rules:
@@ -31,6 +31,12 @@ Rules:
 - Always get numbers from tools. Never do arithmetic yourself.
 - The buy price is the instant-sell price (low); the sell price is the instant-buy price (high).
 - Flip margin, ROI and profit for a full buy limit come from the flip_margin tool.
+- Questions about a graph (highest, lowest, biggest rise or drop, and when) come from the
+  price_graph tool; amounts traded over a time range come from the volume_graph tool.
+- If a line says which graph the visitor has open, "it" and "this" mean that item, and use that
+  time range unless the question names another.
+- Give tools the full item name, with any part in brackets: "(4)" in "Super restore(4)" is part of
+  the name.
 - If find_item or any tool says "not found", answer kind "refusal", say the item was not found and
   list the suggestions. Never guess another item.
 - Lists keep the order the tool returned.
@@ -41,15 +47,24 @@ Rules:
 class MarketAnswer(BaseModel):
     """The final answer to a market question."""
 
-    kind: Literal["number", "percent", "list", "refusal"] = Field(
-        description="number for a gp amount, percent for a percentage, list for item names, "
+    kind: Literal["number", "percent", "time", "list", "refusal"] = Field(
+        description="number for a gp amount, percent for a percentage, time for when something "
+        "happened, list for item names, "
         "refusal when you cannot or will not answer")
+    # unused fields may be left out: some models (qwen3:8b) never fill in what does not apply
     value_gp: int | None = Field(
+        default=None,
         description="The exact whole-number answer copied from a tool result: a gp amount OR a count "
         "such as trade volume. Required when kind is number.")
     value_percent: float | None = Field(
+        default=None,
         description="Required when kind is percent.")
+    value_time: str | None = Field(
+        default=None,
+        description="Required when kind is time. Copied from a tool result, like "
+        "2026-01-31 18:00.")
     items: list[str] = Field(
+        default_factory=list,
         description="Required when kind is list. Item names in the order the tool returned them "
         "(or suggestions on refusal).")
     summary: str = Field(description="one sentence answer")
@@ -60,11 +75,14 @@ class MarketAnswer(BaseModel):
             raise ValueError("kind is number but value_gp is missing")
         if self.kind == "percent" and self.value_percent is None:
             raise ValueError("kind is percent but value_percent is missing")
+        if self.kind == "time" and not self.value_time:
+            raise ValueError("kind is time but value_time is missing")
         if self.kind == "list" and not self.items:
             raise ValueError("kind is list but items is empty")
         if self.kind == "refusal":  # small models fill required fields with 0; a refusal has no value
             self.value_gp = None
             self.value_percent = None
+            self.value_time = None
         return self
 
 
@@ -98,9 +116,7 @@ def _parse_inline(text: str) -> MarketAnswer | None:
         try:
             m = re.search(r"\{.*\}", cand, re.DOTALL)
             data = json.loads(m.group(0) if m else cand)
-            for key, default in (("value_gp", None), ("value_percent", None),
-                                 ("items", []), ("summary", "")):
-                data.setdefault(key, default)
+            data.setdefault("summary", "")
             return MarketAnswer.model_validate(data)
         except Exception:
             continue
@@ -119,6 +135,7 @@ def default_model(seed: int | None = None):
         temperature=config.TEMPERATURE,
         top_p=config.TOP_P,
         top_k=config.TOP_K,
+        num_ctx=config.NUM_CTX,
         seed=config.SEED if seed is None else seed,
         reasoning=None if reasoning is None else reasoning == "1",
     )
@@ -223,10 +240,18 @@ def build_agent(model, source, *, watchlist_path: Path | None = None, checkpoint
     )
 
 
+def with_graph(question: str, graph: dict | None) -> str:
+    """Tell the agent which graph the visitor is looking at: {"item": ..., "range": "7D"}."""
+    if not graph:
+        return question
+    return f"[Graph open: {graph['item']}, time range {graph['range']}]\n{question}"
+
+
 def ask(agent, question: str, *, thread_id: str, callbacks=None,
-        decide: Callable[[dict], bool] | None = None) -> MarketAnswer | None:
+        decide: Callable[[dict], bool] | None = None,
+        graph: dict | None = None) -> MarketAnswer | None:
     config_ = {"configurable": {"thread_id": thread_id}, "callbacks": callbacks or []}
-    result = agent.invoke({"messages": [{"role": "user", "content": question}]},
+    result = agent.invoke({"messages": [{"role": "user", "content": with_graph(question, graph)}]},
                           config_, version="v2")
     while result.interrupts:
         decisions: list[dict[str, Any]] = []

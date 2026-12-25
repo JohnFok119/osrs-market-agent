@@ -7,7 +7,7 @@ A LangChain agent (`create_agent`) running on a local Ollama model (`qwen3:4b`) 
 ```mermaid
 flowchart TD
     Q[Question] --> A["Agent: ChatOllama qwen3:4b"]
-    A --> T["Tools: find_item, get_latest_price, get_volume,<br/>flip_margin, top_margins, price_change"]
+    A --> T["Tools: find_item, get_latest_price, get_volume,<br/>flip_margin, top_margins, price_change,<br/>price_graph, volume_graph"]
     A --> W[add_to_watchlist]
     W --> H{"Human approval y/n"}
     T --> P["PriceSource: live OSRS Wiki API or saved snapshot"]
@@ -18,7 +18,7 @@ flowchart TD
 
 ## What it shows
 
-- `create_agent` with seven tools.
+- `create_agent` with nine tools.
 - Structured output: `ToolStrategy` with a `MarketAnswer` schema.
 - Middleware:
   - `ModelCallLimitMiddleware` (8 agent steps per run).
@@ -29,15 +29,60 @@ flowchart TD
 - Callback tracing to `traces/*.jsonl` (model text and tool calls per run).
 - Three test layers: unit tests with a fake model, tool tests on a fixture, and a known-answer eval on the real model.
 
+## Reading a graph
+
+`price_graph` and `volume_graph` read an item's history over the ranges the Flip Assistant website draws (6H, 1D, 7D, 30D, 90D, 1Y): highest and lowest price and when, change from start to end, the biggest one-step rise and drop, total traded, and the busiest step. The sums are plain Python (`history.py`). `ask(..., graph={"item": "Shark", "range": "7D"})` tells the agent which graph a visitor has open, so "when did it peak?" works. Times are UTC.
+
 ## Market math
 
 - Buy at the instant-sell price (low). Sell at the instant-buy price (high).
 - Tax is 2% of the sell price, rounded down, capped at 5,000,000 gp per item. It is 0 when the sell price is under 50 gp and for the items on the OSRS Wiki exempt list.
 - margin = sell - buy - tax.
 
+- The Old school bond is left out of `top_margins`, and `flip_margin` warns about it: a bond bought on the Exchange cannot be sold on until a 10% fee is paid.
+
 All of this is plain Python (`market.py`), not left to the model.
 
 ## Eval
+
+### Graph reading, 2026-12-25 (commit 35ca304)
+
+180 answers, 177 correct (98.3%): `qwen3:4b` on a laptop GPU (Quadro RTX 4000 Max-Q), 3 runs per question.
+
+| question set | correct | right tool called | median seconds |
+|---|---|---|---|
+| 20 sealed graph questions | 60/60 | 60/60 | 21 |
+| 10 tuned questions | 30/30 | 30/30 | 52 |
+| 30 held-out questions | 87/90 | 88/90 | 59 |
+
+- The sealed graph questions ([`graph_sealed.yaml`](tests/eval/graph_sealed.yaml)) were committed before any model saw them. Their answers come from [`scripts/make_graph_questions.py`](scripts/make_graph_questions.py), which reads the raw prices and shares no code with the agent.
+- Two things were changed after the separate practice set ([`graph_practice.yaml`](tests/eval/graph_practice.yaml), 19/20, then 20/20): keep the part of a name in brackets, and an 8192-token context (at Ollama's default of 4096 a long think overflowed).
+- The three misses: held-out 21 and 22 (once each) called `price_graph`, which has no history in the older snapshot, and gave up; held-out 24 once answered 30.0 instead of 0.3.
+- Held-out question 16 has a new right answer since the bond stopped counting as a flip, so this held-out score and the one below are not for exactly the same 30 answers.
+- Every attempt: [`results/graph-reading-local-qwen3-4b-runs3.csv`](results/graph-reading-local-qwen3-4b-runs3.csv).
+
+```
+uv run python -m osrs_agent.eval --snapshot graph --questions tests/eval/graph_sealed.yaml --runs 3
+```
+
+### Final check and a bigger model, 2026-12-25 (commit 589a16e, current agent code)
+
+After the 180 answers, `qwen3:8b` took the same 60 questions and got only 30: it leaves out answer fields that do not apply, the form demanded them, and it looped until the call limit. It also sent `item` to `find_item`, whose input was called `name`. Both were faults in this repo and were fixed. Then both models took all 60 questions again, once each:
+
+| question set | `qwen3:4b` | median seconds | `qwen3:8b` | median seconds |
+|---|---|---|---|---|
+| 20 sealed graph questions | 20/20 | 16 | 17/20 | 12 |
+| 10 tuned questions | 10/10 | 42 | 10/10 | 19 |
+| 30 held-out questions | 27/30 | 53 | 29/30 | 17 |
+| all 60 | 57/60 | | 56/60 | |
+
+- One run each, so a difference of one answer says nothing about which model is better.
+- The form fix was made after seeing `qwen3:8b` miss sealed questions, so its 17/20 is not a clean sealed score. `qwen3:4b` answered all 60 sealed attempts correctly before the fix.
+- `qwen3:4b` missed held-out 21, 22 and 24, the same three as before. `qwen3:8b` twice repeated the same `volume_graph` call until the limit, once dropped a minus sign, and once gave a price instead of a margin.
+- Every attempt: [`final-check-local-qwen3-4b-runs1.csv`](results/final-check-local-qwen3-4b-runs1.csv), [`final-check-local-qwen3-8b-runs1.csv`](results/final-check-local-qwen3-8b-runs1.csv).
+
+### Earlier version, 2026-12-15 (before graph reading)
+
 
 Eval: 10/10
 Tools: 10/10 (the expected tool was called)
@@ -74,7 +119,7 @@ Held-out: 290/300 correct (96.7%), 25 of 30 questions 10/10 (2026-12-15, Colab T
 
 The other 25 questions were 10/10. Every attempt: [`results/heldout-colab-t4-qwen3-4b-runs10.csv`](results/heldout-colab-t4-qwen3-4b-runs10.csv) (the runtime timed out before the per-attempt file was copied, so the failing attempts' model text was lost; the CSV is rebuilt from the printed log). Run it: `uv run python -m osrs_agent.eval --questions tests/eval/heldout.yaml --runs 10`.
 
-The eval runs on the saved snapshot in `tests/fixtures/snapshot` with `qwen3:4b`, temperature 0.6, top_p 0.95, top_k 20 (the Qwen3 model card's recommended sampling), seed 42 for run 1 (run k uses seed 41 + k, so repeat runs sample differently). A question passes only if every run got the hand-worked answer. Repeat runs: `uv run python -m osrs_agent.eval --runs 3`.
+The eval runs on the saved snapshot in `tests/fixtures/snapshot` with `qwen3:4b`, temperature 0.6, top_p 0.95, top_k 20 (the Qwen3 model card's recommended sampling), seed 42 for run 1 (run k uses seed 41 + k, so repeat runs sample differently). The graph questions use their own snapshot, `tests/fixtures/graph` (24 items, 2026-12-25). A question passes only if every run got the hand-worked answer. Repeat runs: `uv run python -m osrs_agent.eval --runs 3`.
 
 Long soaks: `--results soak.jsonl` saves each attempt as it finishes and skips saved ones on the next start, so a cut-off run resumes. [`notebooks/colab_soak.ipynb`](notebooks/colab_soak.ipynb) runs the soak on a free Colab T4 GPU and saves to Google Drive.
 

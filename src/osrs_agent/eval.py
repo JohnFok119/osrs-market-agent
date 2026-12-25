@@ -11,11 +11,12 @@ from pathlib import Path
 
 import yaml
 
-from osrs_agent.prices import FIXTURE_DIR
+from osrs_agent.prices import FIXTURE_DIR, GRAPH_FIXTURE_DIR
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 QUESTIONS = REPO_ROOT / "tests" / "eval" / "questions.yaml"
 HELDOUT = REPO_ROOT / "tests" / "eval" / "heldout.yaml"
+SNAPSHOTS = {"market": FIXTURE_DIR, "graph": GRAPH_FIXTURE_DIR}
 OUT_PATH = REPO_ROOT / "traces" / "eval-last.md"
 
 
@@ -23,7 +24,8 @@ def load_questions(path: Path = QUESTIONS) -> list[dict]:
     return yaml.safe_load(Path(path).read_text(encoding="utf-8"))
 
 
-KIND_FOR_FIELD = {"value_gp": "number", "value_percent": "percent", "items": "list"}
+KIND_FOR_FIELD = {"value_gp": "number", "value_percent": "percent", "items": "list",
+                  "value_time": "time"}
 
 
 def got_value(entry: dict, answer):
@@ -44,6 +46,8 @@ def score(entry: dict, answer) -> bool:
         return isinstance(got, int) and not isinstance(got, bool) and got == expected
     if field == "value_percent":
         return round(got, 1) == round(expected, 1)
+    if field == "value_time":  # to the minute, whatever separator the model copied
+        return str(got).strip().replace("T", " ")[:16] == expected
     if field == "items":
         if len(got) != len(expected):
             return False
@@ -150,6 +154,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--only", default=None, help="comma-separated question ids, e.g. 3,8")
     parser.add_argument("--questions", type=Path, default=QUESTIONS,
                         help="question file, e.g. tests/eval/heldout.yaml")
+    parser.add_argument("--snapshot", choices=sorted(SNAPSHOTS), default="market",
+                        help="saved prices the answers were worked out from; the graph "
+                        "questions need graph")
     parser.add_argument("--results", type=Path, default=None,
                         help="JSONL file: each attempt is appended as it finishes, and attempts "
                         "already in it are skipped, so a cut-off run resumes")
@@ -180,12 +187,13 @@ def main(argv: list[str] | None = None) -> int:
             if k in matching(e, records, args.runs):
                 continue
             agent = build_agent(default_model(seed=config.SEED + k - 1),
-                                FixturePriceSource(FIXTURE_DIR))
+                                FixturePriceSource(SNAPSHOTS[args.snapshot]))
             trace = TraceHandler(dir=OUT_PATH.parent / "eval", run_id=f"{run}-q{e['id']}-r{k}")
             started = time.monotonic()
             try:
                 answer = ask(agent, e["question"], thread_id=str(uuid.uuid4()),
-                             callbacks=[trace], decide=lambda _: False)
+                             callbacks=[trace], decide=lambda _: False,
+                             graph=e.get("graph"))
             except Exception as exc:  # a crash is a failed attempt, not a crashed eval
                 print(f"question {e['id']} run {k} raised {exc!r}", file=sys.stderr)
                 answer = None

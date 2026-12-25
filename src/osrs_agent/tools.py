@@ -4,11 +4,15 @@ from __future__ import annotations
 import difflib
 import json
 from pathlib import Path
+from typing import Literal
 
 from langchain_core.tools import BaseTool, tool
 
-from osrs_agent import market
+from osrs_agent import history, market
 from osrs_agent.prices import PriceSource
+
+
+TimeRange = Literal["6H", "1D", "7D", "30D", "90D", "1Y"]
 
 
 def make_tools(source: PriceSource, watchlist_path: Path | None = None) -> list[BaseTool]:
@@ -33,12 +37,12 @@ def make_tools(source: PriceSource, watchlist_path: Path | None = None) -> list[
         return {"error": "not found", "suggestions": [by_lower[c] for c in close]}
 
     @tool
-    def find_item(name: str) -> dict:
+    def find_item(item: str) -> dict:
         """Look up an item by its exact name (any letter case). Returns its id, name,
         members flag and Grand Exchange buy limit. If not found, returns 3 suggested names."""
-        m = resolve(name)
+        m = resolve(item)
         if m is None:
-            return not_found(name)
+            return not_found(item)
         return {"id": m["id"], "name": m["name"], "members": m["members"], "limit": m.get("limit")}
 
     @tool
@@ -81,25 +85,29 @@ def make_tools(source: PriceSource, watchlist_path: Path | None = None) -> list[
             return {"error": "no recent price"}
         fm = market.flip_margin(buy, sell, m["name"])
         limit = m.get("limit")
-        return {
+        out = {
             "item": m["name"],
             **fm,
             "roi_percent": market.roi(buy, sell, m["name"]),
             "buy_limit": limit,
             "profit_per_limit": fm["margin"] * limit if limit else None,
         }
+        if m["id"] == market.BOND_ID:
+            out["warning"] = market.BOND_WARNING
+        return out
 
     @tool
     def top_margins(n: int = 5, members: bool | None = None, min_volume: int = 0) -> list[dict]:
         """List the n items with the best flip margin (gp profit per item after tax).
         members: True for members-only items, False for free-to-play, omit for any.
-        min_volume: only items traded at least this many times in the last hour."""
+        min_volume: only items traded at least this many times in the last hour.
+        Old school bonds are left out: they cannot be sold on without a 10% fee."""
         n = max(1, min(n, 50))
         latest = source.latest()
         hour = source.one_hour()
         rows = []
         for m in source.mapping():
-            if members is not None and m["members"] != members:
+            if m["id"] == market.BOND_ID or (members is not None and m["members"] != members):
                 continue
             p = latest.get(m["id"], {})
             buy, sell = p.get("low"), p.get("high")
@@ -143,6 +151,41 @@ def make_tools(source: PriceSource, watchlist_path: Path | None = None) -> list[
             "percent_change": round((last - first) / first * 100, 1),
         }
 
+    def graph_points(m: dict, time_range: str) -> list[dict]:
+        step, _ = history.RANGES[time_range]
+        return history.window(source.history(m["id"], step), time_range,
+                              source.latest().get(m["id"]), source.now())
+
+    @tool
+    def price_graph(item: str, time_range: TimeRange = "7D") -> dict:
+        """Read the price graph of an item over a time range: 6H, 1D, 7D, 30D, 90D or 1Y.
+        Returns highest_price and lowest_price with the time each happened, start_price,
+        end_price and percent_change from start to end, and the biggest rise and biggest drop
+        from one step to the next, in percent, with their times. Times are UTC."""
+        m = resolve(item)
+        if m is None:
+            return not_found(item)
+        facts = history.price_facts(graph_points(m, time_range))
+        if facts is None:
+            return {"error": "no price history"}
+        return {"item": m["name"], "time_range": time_range, **facts}
+
+    @tool
+    def volume_graph(item: str, time_range: TimeRange = "7D") -> dict:
+        """Read how much of an item was traded over a time range: 6H, 1D, 7D, 30D, 90D or 1Y.
+        Returns total_traded, usual_amount per step, busiest_amount with its time,
+        busiest_times_usual (how many times the usual amount) and unusual (true when the
+        busiest step was at least 3 times the usual one). Times are UTC."""
+        m = resolve(item)
+        if m is None:
+            return not_found(item)
+        facts = history.volume_facts(graph_points(m, time_range))
+        if facts is None:
+            return {"error": "no trade history"}
+        step, _ = history.RANGES[time_range]
+        return {"item": m["name"], "time_range": time_range,
+                "step": history.STEP_WORDS[step], **facts}
+
     @tool
     def add_to_watchlist(item: str) -> dict:
         """Add an item to the saved watchlist file (no duplicates)."""
@@ -156,4 +199,4 @@ def make_tools(source: PriceSource, watchlist_path: Path | None = None) -> list[
         return {"added": m["name"]}
 
     return [find_item, get_latest_price, get_volume, flip_margin, top_margins,
-            price_change, add_to_watchlist]
+            price_change, price_graph, volume_graph, add_to_watchlist]

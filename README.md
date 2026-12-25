@@ -45,7 +45,7 @@ All of this is plain Python (`market.py`), not left to the model.
 
 ## Eval
 
-### Graph reading, 2026-12-25 (current version)
+### Graph reading, 2026-12-25 (commit 35ca304)
 
 180 answers, 177 correct (98.3%): `qwen3:4b` on a laptop GPU (Quadro RTX 4000 Max-Q), 3 runs per question.
 
@@ -64,6 +64,22 @@ All of this is plain Python (`market.py`), not left to the model.
 ```
 uv run python -m osrs_agent.eval --snapshot graph --questions tests/eval/graph_sealed.yaml --runs 3
 ```
+
+### Final check and a bigger model, 2026-12-25 (commit 589a16e, current agent code)
+
+After the 180 answers, `qwen3:8b` took the same 60 questions and got only 30: it leaves out answer fields that do not apply, the form demanded them, and it looped until the call limit. It also sent `item` to `find_item`, whose input was called `name`. Both were faults in this repo and were fixed. Then both models took all 60 questions again, once each:
+
+| question set | `qwen3:4b` | median seconds | `qwen3:8b` | median seconds |
+|---|---|---|---|---|
+| 20 sealed graph questions | 20/20 | 16 | 17/20 | 12 |
+| 10 tuned questions | 10/10 | 42 | 10/10 | 19 |
+| 30 held-out questions | 27/30 | 53 | 29/30 | 17 |
+| all 60 | 57/60 | | 56/60 | |
+
+- One run each, so a difference of one answer says nothing about which model is better.
+- The form fix was made after seeing `qwen3:8b` miss sealed questions, so its 17/20 is not a clean sealed score. `qwen3:4b` answered all 60 sealed attempts correctly before the fix.
+- `qwen3:4b` missed held-out 21, 22 and 24, the same three as before. `qwen3:8b` twice repeated the same `volume_graph` call until the limit, once dropped a minus sign, and once gave a price instead of a margin.
+- Every attempt: [`final-check-local-qwen3-4b-runs1.csv`](results/final-check-local-qwen3-4b-runs1.csv), [`final-check-local-qwen3-8b-runs1.csv`](results/final-check-local-qwen3-8b-runs1.csv).
 
 ### Earlier version, 2026-12-15 (before graph reading)
 

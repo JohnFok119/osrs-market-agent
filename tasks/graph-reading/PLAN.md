@@ -8,7 +8,7 @@ Goal behind it: an "Ask about this item" box beside the graphs on the Flip Assis
 - [x] **graph-reading-C2 Bond fix.** `top_margins` leaves the Old school bond out; `flip_margin` keeps its numbers and adds the 10% fee warning. This changes the right answer of held-out question 16 (the bond was first). Verify: `uv run pytest tests/test_tools.py`.
 - [x] **graph-reading-C3 Graph questions.** 20 practice and 20 sealed, on their own snapshot (`tests/fixtures/graph`, 24 items, 2026-12-25). Answers come from `scripts/make_graph_questions.py`, which shares no code with the agent. Sealed set committed before any model run. Verify: `uv run pytest tests/test_graph_questions.py`.
 - [x] **graph-reading-C4 Benchmark on `qwen3:4b`.** Practice set first (tuning allowed on it only), then the old 40 and the sealed 20, 3 runs each. Verify: 180 saved attempts in `results/`, table in `README.md`. Done 2026-12-25: 177 of 180, sealed set 60 of 60.
-- [ ] **graph-reading-C5 If time is left: `qwen3:8b`** on the same 60 questions. Not part of the stop condition.
+- [x] **graph-reading-C5 If time is left: `qwen3:8b`** on the same 60 questions. Not part of the stop condition. Done 2026-12-25: 30 of 60, then 56 of 60 after fixing our answer form; `qwen3:4b` on the same final code: 57 of 60.
 
 ## Autonomy
 Answered by Johnny 2026-12-25 ("go").
@@ -22,5 +22,6 @@ Answered by Johnny 2026-12-25 ("go").
 - cloud: not for this run
 
 ## Open for later (Johnny)
-- Two tools can answer "how much did it change over 7 days": `price_change` uses whole-day averages, `price_graph` uses the graph's own points, so they can differ a little. On the website the graph's number should win.
+- `qwen3:8b` sometimes repeats the same tool call with the same input until the limit. Handing back "you already have this" on a repeat would stop it.
+- Causes 2 of the 3 `qwen3:4b` misses: two tools can answer "how much did it change over 7 days": `price_change` uses whole-day averages, `price_graph` uses the graph's own points, so they can differ a little. On the website the graph's number should win.
 - Times are UTC. The website shows the visitor's own time zone, so the site must convert.

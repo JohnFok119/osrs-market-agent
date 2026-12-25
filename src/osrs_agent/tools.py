@@ -37,12 +37,12 @@ def make_tools(source: PriceSource, watchlist_path: Path | None = None) -> list[
         return {"error": "not found", "suggestions": [by_lower[c] for c in close]}
 
     @tool
-    def find_item(name: str) -> dict:
+    def find_item(item: str) -> dict:
         """Look up an item by its exact name (any letter case). Returns its id, name,
         members flag and Grand Exchange buy limit. If not found, returns 3 suggested names."""
-        m = resolve(name)
+        m = resolve(item)
         if m is None:
-            return not_found(name)
+            return not_found(item)
         return {"id": m["id"], "name": m["name"], "members": m["members"], "limit": m.get("limit")}
 
     @tool

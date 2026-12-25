@@ -21,12 +21,12 @@ def test_tool_names(tools):
 
 def test_find_item_exact_case_insensitive(tools):
     # mapping: id 4151, members true, limit 70
-    assert tools["find_item"].invoke({"name": "abyssal WHIP"}) == {
+    assert tools["find_item"].invoke({"item": "abyssal WHIP"}) == {
         "id": 4151, "name": "Abyssal whip", "members": True, "limit": 70}
 
 
 def test_find_item_not_found_suggests(tools):
-    r = tools["find_item"].invoke({"name": "abysal whip"})
+    r = tools["find_item"].invoke({"item": "abysal whip"})
     assert r["error"] == "not found"
     assert len(r["suggestions"]) == 3
     assert "Abyssal whip" in r["suggestions"]
@@ -131,12 +131,12 @@ def test_watchlist_written_once(tools, tmp_path):
 
 def test_plural_name_resolves_to_singular(tools):
     # "Runite bars" has no exact match; the trailing-s fallback finds "Runite bar" (id 2363)
-    out = tools["find_item"].invoke({"name": "Runite bars"})
+    out = tools["find_item"].invoke({"item": "Runite bars"})
     assert out["id"] == 2363
 
 
 def test_not_found_suggestions_are_real_names_for_any_case(tools):
-    r = tools["find_item"].invoke({"name": "ABYSAL WHIP"})
+    r = tools["find_item"].invoke({"item": "ABYSAL WHIP"})
     assert r["error"] == "not found"
     assert "Abyssal whip" in r["suggestions"]
 

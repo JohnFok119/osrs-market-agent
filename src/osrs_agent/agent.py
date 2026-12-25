@@ -51,16 +51,20 @@ class MarketAnswer(BaseModel):
         description="number for a gp amount, percent for a percentage, time for when something "
         "happened, list for item names, "
         "refusal when you cannot or will not answer")
+    # unused fields may be left out: some models (qwen3:8b) never fill in what does not apply
     value_gp: int | None = Field(
+        default=None,
         description="The exact whole-number answer copied from a tool result: a gp amount OR a count "
         "such as trade volume. Required when kind is number.")
     value_percent: float | None = Field(
+        default=None,
         description="Required when kind is percent.")
     value_time: str | None = Field(
         default=None,
         description="Required when kind is time. Copied from a tool result, like "
         "2026-01-31 18:00.")
     items: list[str] = Field(
+        default_factory=list,
         description="Required when kind is list. Item names in the order the tool returned them "
         "(or suggestions on refusal).")
     summary: str = Field(description="one sentence answer")
@@ -112,9 +116,7 @@ def _parse_inline(text: str) -> MarketAnswer | None:
         try:
             m = re.search(r"\{.*\}", cand, re.DOTALL)
             data = json.loads(m.group(0) if m else cand)
-            for key, default in (("value_gp", None), ("value_percent", None),
-                                 ("items", []), ("summary", "")):
-                data.setdefault(key, default)
+            data.setdefault("summary", "")
             return MarketAnswer.model_validate(data)
         except Exception:
             continue

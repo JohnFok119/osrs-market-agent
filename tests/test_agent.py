@@ -227,3 +227,20 @@ def test_cli_refusal_prints_summary_only(monkeypatch, capsys, tmp_path):
 def test_cli_no_answer(monkeypatch, capsys, tmp_path):
     out = _cli_out(monkeypatch, capsys, tmp_path, None)
     assert out.strip() == "No answer (the run stopped before a final answer)."
+
+
+def test_answer_may_leave_out_the_fields_that_do_not_apply():
+    # how qwen3:8b answers: no empty fields, and the number as text
+    steps = [AIMessage(content="", tool_calls=[call("flip_margin", item="Old school bond")]),
+             AIMessage(content="", tool_calls=[
+                 call("MarketAnswer", kind="number", value_gp="187726", summary="ok")])]
+    agent = build_agent(FakeModel(messages=iter(steps)), FixturePriceSource(FIXTURE_DIR))
+    a = ask(agent, "margin of bond?", thread_id="t13")
+    assert (a.value_gp, a.value_percent, a.items) == (187726, None, [])
+
+
+def test_every_item_tool_calls_its_input_item(tmp_path):
+    from osrs_agent.tools import make_tools
+
+    for t in make_tools(FixturePriceSource(FIXTURE_DIR), tmp_path / "wl.json"):
+        assert t.name == "top_margins" or "item" in t.args

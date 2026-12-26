@@ -27,7 +27,7 @@ Johnny 2026-12-26: "go test the two laptop models", "keep going until both model
 - The agent sends temperature 0.6, top_p 0.95, top_k 20, 8192 context (`config.py`). With penalty 0 this is the model card's "thinking, precise" set. Thinking off uses the same numbers (the card suggests 0.7 and 0.8 there).
 - To make them again: `POST http://127.0.0.1:11434/api/create {"model":"qwen3.5-precise:4b","from":"qwen3.5:4b","parameters":{"presence_penalty":0},"stream":false}`.
 
-**Waiting for:** the `gpu` lease (holder name `osrs-website`, queued behind `android-night-wide`), the Android build and emulator tests to end (`cpu` and `ram` leases not held by `android-night`), and the card back at normal speed. On 2026-12-26 it sat at 300 of 1560 MHz with thermal slowdown active and wrote 2 to 3 tokens a second.
+**Waiting for:** the `gpu` lease (holder name `osrs-website`; at the time of writing the lease was free and this session was neither holding it nor in the queue, so request it again), the Android build and emulator tests to end (`cpu` and `ram` leases not held by `android-night`), and the card back at normal speed. On 2026-12-26 it sat at 300 of 1560 MHz with thermal slowdown active and wrote 2 to 3 tokens a second.
 - Check: `node C:\Users\johnn\personal\fleet\lease.mjs status`, and under load `nvidia-smi --query-gpu=clocks.sm,temperature.gpu,clocks_throttle_reasons.sw_thermal_slowdown --format=csv`.
 - Wait with a `Monitor` (30 min, start it again when it expires) that ends when gpu is held by `osrs-website` and neither cpu nor ram is held by `android-night`. If the queue entry is gone, `lease.mjs request gpu --holder osrs-website --what "<what>" --peak "<peak>"`.
 

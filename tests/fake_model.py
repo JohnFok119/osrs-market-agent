@@ -48,11 +48,12 @@ class FlakyFakeModel(FakeModel):
 
     failed: bool = False
     error_text: str = "prediction aborted, token repeat limit reached"
+    error_code: int = -1
 
     def _generate(self, *args, **kwargs):
         if not self.failed:
             self.failed = True
             from ollama import ResponseError
 
-            raise ResponseError(self.error_text)
+            raise ResponseError(self.error_text, self.error_code)
         return super()._generate(*args, **kwargs)

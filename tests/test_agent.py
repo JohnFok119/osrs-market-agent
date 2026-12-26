@@ -266,3 +266,52 @@ def test_filling_in_the_form_never_thinks():
     assert a.value_gp == 187726
     assert thought == [False]
     assert fake.reasoning is True  # only this one step
+
+
+def test_a_garbled_tool_call_is_retried():
+    # qwen3.5:9b, 2026-12-26: Ollama answers 500 when it cannot read the tool call the model wrote
+    steps = [AIMessage(content="", tool_calls=[call("flip_margin", item="Old school bond")]),
+             AIMessage(content="", tool_calls=answer(kind="number", value_gp=187726, summary="ok"))]
+    model = FlakyFakeModel(messages=iter(steps), error_code=500,
+                           error_text="expected element type <function> but have <parameter>")
+    a = ask(build_agent(model, FixturePriceSource(FIXTURE_DIR)), "margin of bond?", thread_id="t15")
+    assert a is not None and a.value_gp == 187726
+
+
+def test_the_form_cannot_leave_its_value_out():
+    # qwen3.5:9b wrote {"kind": "percent", "summary": "2.0"} when the value was optional
+    from osrs_agent.agent import FORM
+
+    kinds = {}
+    for shape in FORM["anyOf"]:
+        assert shape["required"] == list(shape["properties"])
+        kinds[shape["properties"]["kind"]["const"]] = [
+            f for f in shape["properties"] if f not in ("kind", "summary")]
+    assert kinds == {"number": ["value_gp"], "percent": ["value_percent"], "time": ["value_time"],
+                     "list": ["items"], "refusal": []}
+
+
+def test_asking_a_tool_the_same_thing_twice_goes_straight_to_the_answer():
+    # qwen3.5:4b without thinking asked flip_margin the same thing until the call limit ended the run
+    same = [call("flip_margin", item="Old school bond")]
+    fake = script(same, [call("find_item", item="Old school bond")],
+                  [call("flip_margin", item="Old school bond")])
+    fake.structured = {"kind": "number", "value_gp": 187726, "summary": "ok"}
+    agent = build_agent(fake, FixturePriceSource(FIXTURE_DIR))
+    res = agent.invoke({"messages": [{"role": "user", "content": "margin of bond?"}]},
+                       {"configurable": {"thread_id": "t16"}})
+    assert res["structured_response"].value_gp == 187726
+    assert [m.name for m in res["messages"] if isinstance(m, ToolMessage)] == [
+        "flip_margin", "find_item", "MarketAnswer"]
+
+
+def test_the_same_tool_call_in_a_later_question_is_not_a_repeat():
+    fake = script([call("flip_margin", item="Old school bond")],
+                  answer(kind="number", value_gp=187726, summary="ok"),
+                  [call("flip_margin", item="Old school bond")],
+                  answer(kind="number", value_gp=187726, summary="again"))
+    agent = build_agent(fake, FixturePriceSource(FIXTURE_DIR))
+    ask(agent, "margin of bond?", thread_id="t17")
+    assert ask(agent, "and now?", thread_id="t17").summary == "again"
+    seen = agent.get_state({"configurable": {"thread_id": "t17"}}).values["messages"]
+    assert [m.name for m in seen if isinstance(m, ToolMessage)].count("flip_margin") == 2

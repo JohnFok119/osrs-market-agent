@@ -51,7 +51,15 @@ A tie goes to thinking off, because it writes less. **Exam size** for 240 answer
 
 **One job:** `scripts/exam_job.sh <practice|exam> <model> <GB free needed> <runs> <think:tag>...` starts its own server and stops it at the end (a background command is stopped after 2 hours; the same line again resumes).
 
-**Quiet window for the exam (the Admiral, 2026-12-26):** when practice is done, request `cpu` as well (holder `osrs-website`), one model per window, release `cpu` between the two. Look at the clock under load first. Over about two hours for one model: tell the Admiral, split by run. The pass mark and the questions do not change to fit the window.
+## Exam rules (C4), agreed with the Admiral 2026-12-26, before any sealed question
+
+1. **Freeze.** Agent, prompts and the thinking choice per model are committed first, and that commit goes in the report. After it no agent change. A fault found during the exam is written down, the exam finishes, Johnny decides.
+2. **Window.** Request `cpu` too (holder `osrs-website`) when practice has ended. First window 9b, second 4b, one model each. Release `cpu` after each. The two short alaya-granary test parts (M10, M13) go first.
+3. **Speed first.** Let the laptop cool a few minutes, then measure on practice questions only; note clock, watts and processor load next to it. About two hours or less for three runs: do all three. Longer: one run of 80, then release `cpu`.
+4. **Still slow with cpu and gpu held:** release `cpu`, tell the Admiral the numbers, and run the exam slowly on the `gpu` lease alone. The seconds then do not count: write "speed not measured" and measure later on practice questions.
+5. **Pass mark** stays 95% right and a median under 10 seconds. Without a real speed the answer is "not decided", never "pass". If the speed comes from other questions than the exam, say so plainly.
+6. **Say in the report:** thinking on or off was chosen from one run of 30 questions, so 30 against 27 is a small difference.
+7. **After each window** one message to the Admiral: right answers per question set, median seconds, clock speed, whether `cpu` is released.
 
 ## Review of pull request 3 (Gemini Neon, 2026-12-26): fixed on this branch
 

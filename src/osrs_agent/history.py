@@ -1,7 +1,8 @@
 """Reading a price graph: highs, lows, jumps and busy moments. Pure functions, no network.
 
 The ranges and the window rule copy the website's own chart (osrs-website, web/lib/chart.ts), so an
-answer given beside a graph uses the same points the graph draws.
+answer given beside a graph uses the same points the graph draws. One thing is finer here: the live
+high and low keep their own times, where the chart draws both at the later one.
 """
 from __future__ import annotations
 
@@ -20,6 +21,7 @@ RANGES: dict[str, tuple[str, int]] = {
     "90D": ("6h", 90 * DAY),
     "1Y": ("24h", 365 * DAY),
 }
+STEP_SECONDS = {"5m": 300, "1h": HOUR, "6h": 6 * HOUR, "24h": DAY}
 STEP_WORDS = {"5m": "5 minutes", "1h": "1 hour", "6h": "6 hours", "24h": "1 day"}
 # a step this many times busier than the usual one is worth pointing out
 UNUSUAL = 3
@@ -44,6 +46,7 @@ def window(points: list[dict], range_key: str, latest: dict | None, now: float) 
                              low_time if new_low is not None else 0),
             "avgHighPrice": new_high, "highPriceVolume": 0,
             "avgLowPrice": new_low, "lowPriceVolume": 0,
+            "highTime": high_time, "lowTime": low_time,
         })
     return out
 
@@ -63,32 +66,39 @@ def _percent(start: float, end: float) -> float:
     return round((end - start) / start * 100, 1)
 
 
-def price_facts(points: list[dict]) -> dict | None:
-    """Highest and lowest price on either line, first-to-last change, and the biggest rise and
-    drop from one step to the next. None when there are fewer than two priced points.
+def price_facts(points: list[dict], step: str) -> dict | None:
+    """Highest and lowest price on either line, the change from start to end, and the biggest rise
+    and drop from one step to the next. None when there are fewer than two priced points.
 
-    A jump only counts between steps where both sides traded: with one side missing the middle
-    price moves by half the gap without anything having happened.
+    Start, end and jumps only use moments when both sides traded: with one side missing the middle
+    price moves by half the gap without anything having happened. A jump also needs the two moments
+    to be one step apart: over missing steps it would be a slow change posing as a sudden one.
+    Facts that cannot be worked out this way are left out.
     """
     priced = [p for p in points if _middle(p)]
     if len(priced) < 2:
         return None
-    sides = [(v, p["timestamp"]) for p in priced
-             for v in (p.get("avgHighPrice"), p.get("avgLowPrice")) if v is not None]
+    # only the live point has its own time per side
+    sides = [(p[price], p.get(time, p["timestamp"])) for p in priced
+             for price, time in (("avgHighPrice", "highTime"), ("avgLowPrice", "lowTime"))
+             if p.get(price) is not None]
     # on a tie the first moment wins
     highest = max(sides, key=lambda s: (s[0], -s[1]))
     lowest = min(sides, key=lambda s: (s[0], s[1]))
-    start, end = _middle(priced[0]), _middle(priced[-1])
     facts = {
         "highest_price": round(highest[0]), "highest_time": when(highest[1]),
         "lowest_price": round(lowest[0]), "lowest_time": when(lowest[1]),
-        "start_price": round(start), "end_price": round(end),
-        "percent_change": _percent(start, end),
     }
     both = [p for p in priced
             if p.get("avgHighPrice") is not None and p.get("avgLowPrice") is not None]
+    if len(both) >= 2:
+        start, end = _middle(both[0]), _middle(both[-1])
+        facts.update(start_price=round(start), end_price=round(end),
+                     percent_change=_percent(start, end))
+    # history steps lie exactly one step apart; the live price falls anywhere inside the next one
     jumps = [((_middle(b) - _middle(a)) / _middle(a) * 100, b["timestamp"])
-             for a, b in zip(both, both[1:])]
+             for a, b in zip(both, both[1:])
+             if b["timestamp"] - a["timestamp"] < 2 * STEP_SECONDS[step]]
     if jumps:
         rise = max(jumps, key=lambda j: (j[0], -j[1]))
         drop = min(jumps, key=lambda j: (j[0], j[1]))

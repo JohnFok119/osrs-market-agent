@@ -44,11 +44,13 @@ def tools(source, tmp_path):
 
 
 def test_price_graph_short_range_includes_the_live_price(tools, source):
-    # middles 100, 110, then the live 125: highest 130, change +25.0, jumps +10.0 and +13.6
+    # middles 100, 110, then the live 125: highest 130, change +25.0. Hours lie between them,
+    # so none of it is a jump from one 5-minute step to the next.
     r = tools["price_graph"].invoke({"item": "shark", "time_range": "6H"})
     assert (r["item"], r["time_range"]) == ("Shark", "6H")
     assert (r["highest_price"], r["lowest_price"], r["percent_change"]) == (130, 98, 25.0)
-    assert (r["biggest_rise_percent"], r["biggest_rise_time"]) == (13.6, "2027-01-15 07:59")
+    assert r["highest_time"] == "2027-01-15 07:59"
+    assert "biggest_rise_percent" not in r
     assert source.asked == [(385, "5m")]
 
 
@@ -100,7 +102,10 @@ def test_time_answer_rules():
 def test_score_time_to_the_minute():
     e = {"answer_field": "value_time", "expected": "2027-01-15 06:00"}
     base = dict(value_gp=None, value_percent=None, items=[], summary="x", kind="time")
-    for good in ("2027-01-15 06:00", "2027-01-15T06:00:00", "2027-01-15 06:00 UTC"):
-        assert score(e, MarketAnswer(value_time=good, **base))
-    assert not score(e, MarketAnswer(value_time="2027-01-15 07:00", **base))
-    assert not score(e, MarketAnswer(value_time="2027-01-15", **base))
+    for good in ("2027-01-15 06:00", "2027-01-15T06:00:00", "2027-01-15 06:00 UTC",
+                 "2027-01-15T06:00:00Z", "2027-01-15 06:00+00:00", "2027-01-15 06:00 (UTC)",
+                 " 2027-01-15 06:00:59.5 utc "):
+        assert score(e, MarketAnswer(value_time=good, **base)), good
+    for bad in ("2027-01-15 07:00", "2027-01-15", "2027-01-15 06:00-05:00", "2027-01-15 06:00 EST",
+                "2027-01-15 06:00+01:00", "2027-01-15 06:001", "2027-01-15 06:00 to 07:00"):
+        assert not score(e, MarketAnswer(value_time=bad, **base)), bad

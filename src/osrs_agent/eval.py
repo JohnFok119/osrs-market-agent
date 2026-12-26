@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sys
 import time
 import uuid
@@ -29,6 +30,16 @@ KIND_FOR_FIELD = {"value_gp": "number", "value_percent": "percent", "items": "li
                   "value_time": "time"}
 
 
+# "2026-12-18 13:00", with T, seconds or a UTC mark allowed; any other time zone is a wrong answer
+UTC_TIME = re.compile(r"(\d{4}-\d\d-\d\d)[ T](\d\d:\d\d)(?::\d\d(?:\.\d+)?)?"
+                      r"\s*\(?(?:UTC|GMT|Z|[+-]00:?00)?\)?", re.IGNORECASE)
+
+
+def utc_minute(text) -> str | None:
+    m = UTC_TIME.fullmatch(str(text).strip())
+    return f"{m[1]} {m[2]}" if m else None
+
+
 def got_value(entry: dict, answer):
     if answer is None:
         return None
@@ -47,8 +58,8 @@ def score(entry: dict, answer) -> bool:
         return isinstance(got, int) and not isinstance(got, bool) and got == expected
     if field == "value_percent":
         return round(got, 1) == round(expected, 1)
-    if field == "value_time":  # to the minute, whatever separator the model copied
-        return str(got).strip().replace("T", " ")[:16] == expected
+    if field == "value_time":  # to the minute
+        return utc_minute(got) == expected
     if field == "items":
         if len(got) != len(expected):
             return False

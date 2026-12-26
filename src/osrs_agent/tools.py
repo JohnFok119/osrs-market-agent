@@ -164,11 +164,12 @@ def make_tools(source: PriceSource, watchlist_path: Path | None = None) -> list[
         For how much a price changed, use this only when a graph is open or the question names one.
         Returns highest_price and lowest_price with the time each happened, start_price,
         end_price and percent_change from start to end, and the biggest rise and biggest drop
-        from one step to the next, in percent, with their times. Times are UTC."""
+        from one step to the next, in percent, with their times. Anything that cannot be worked
+        out is left out. Times are UTC."""
         m = resolve(item)
         if m is None:
             return not_found(item)
-        facts = history.price_facts(graph_points(m, time_range))
+        facts = history.price_facts(graph_points(m, time_range), history.RANGES[time_range][0])
         if facts is None:
             return {"error": "no price history"}
         return {"item": m["name"], "time_range": time_range, **facts}

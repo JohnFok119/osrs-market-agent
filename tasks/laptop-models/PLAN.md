@@ -15,10 +15,14 @@ Exam: 80 questions (10 tuned, 30 held-out, 20 sealed, 20 new sealed), 3 runs eac
 Johnny 2026-12-26: "go test the two laptop models", "keep going until both models are fully tested".
 - scope: `personal\osrs-market-agent`, branch `claude/laptop-models` (stacked on `claude/graph-reading`); the website is not touched
 - no merge, no deploy, no spending; rented models wait for Johnny
+- standing go (Admiral on Johnny's word, 2026-12-26 night): local commits, push this feature branch, draft pull request; never main
+- gate: C4 does not start before the Admiral's message about the Gemini Neon review of pull request 3 (fixes to agent code land first). C3 may start when the card is free and cool
+- stop when: C3 and C4 ticked and `uv run pytest` passes
+- ping the Admiral for: a blocker, a resource conflict, or all work done
 
 ## Handoff (2026-12-26, about 3:00 AM local)
 
-**Done:** C1 and C2, plus the exam now saves tokens read and written per answer. Tests: 164 passed after the tool rule (full offline suite, 7 live tests deselected); after the token change only `test_trace.py` and `test_eval.py` were rerun (22 passed). Everything is committed and pushed on `claude/laptop-models`; no pull request opened yet for this branch.
+**Done:** C1 and C2, plus the exam now saves tokens read and written per answer. Tests: 164 passed after the tool rule (full offline suite, 7 live tests deselected); after the token change the full offline suite was rerun (165 passed, 7 live tests deselected). Everything is committed and pushed on `claude/laptop-models`; no pull request opened yet for this branch.
 
 **Not done:** no Qwen3.5 answer exists yet. The new tool rule has not been tried on any model either: a trial on `qwen3:4b` was stopped before its first answer because the card was running at a fifth of its speed.
 
@@ -27,7 +31,7 @@ Johnny 2026-12-26: "go test the two laptop models", "keep going until both model
 - The agent sends temperature 0.6, top_p 0.95, top_k 20, 8192 context (`config.py`). With penalty 0 this is the model card's "thinking, precise" set. Thinking off uses the same numbers (the card suggests 0.7 and 0.8 there).
 - To make them again: `POST http://127.0.0.1:11434/api/create {"model":"qwen3.5-precise:4b","from":"qwen3.5:4b","parameters":{"presence_penalty":0},"stream":false}`.
 
-**Waiting for:** the `gpu` lease (holder name `osrs-website`; at the time of writing the lease was free and this session was neither holding it nor in the queue, so request it again), the Android build and emulator tests to end (`cpu` and `ram` leases not held by `android-night`), and the card back at normal speed. On 2026-12-26 it sat at 300 of 1560 MHz with thermal slowdown active and wrote 2 to 3 tokens a second.
+**Waiting for:** the `gpu` lease (holder name `osrs-website`; requested again 2026-12-26 11:28 UTC, first in the queue behind `android-night-wide`), the Android build and emulator tests to end (`cpu` and `ram` leases not held by `android-night`), and the card back at normal speed. On 2026-12-26 it sat at 300 of 1560 MHz with thermal slowdown active and wrote 2 to 3 tokens a second.
 - Check: `node C:\Users\johnn\personal\fleet\lease.mjs status`, and under load `nvidia-smi --query-gpu=clocks.sm,temperature.gpu,clocks_throttle_reasons.sw_thermal_slowdown --format=csv`.
 - Wait with a `Monitor` (30 min, start it again when it expires) that ends when gpu is held by `osrs-website` and neither cpu nor ram is held by `android-night`. If the queue entry is gone, `lease.mjs request gpu --holder osrs-website --what "<what>" --peak "<peak>"`.
 

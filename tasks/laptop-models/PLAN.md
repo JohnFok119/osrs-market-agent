@@ -48,6 +48,8 @@ Johnny 2026-12-26: "go test the two laptop models", "keep going until both model
 - Check: `node C:\Users\johnn\personal\fleet\lease.mjs status`, and under load `nvidia-smi --query-gpu=clocks.sm,temperature.gpu,clocks_throttle_reasons.sw_thermal_slowdown --format=csv`.
 - Wait with a `Monitor` (30 min, start it again when it expires) that ends when gpu is held by `osrs-website` and neither cpu nor ram is held by `android-night`. If the queue entry is gone, `lease.mjs request gpu --holder osrs-website --what "<what>" --peak "<peak>"`.
 
+**Measured 2026-12-26, 4:05 AM, holding the gpu lease:** with the processor at 96% from other sessions' jobs the card is held to 30 of 90 W and 300 of 1560 MHz, and `qwen3.5-precise:4b` writes 9.7 tokens a second. Check `nvidia-smi --query-gpu=enforced.power.limit,clocks.sm --format=csv` while a model writes. The exam's seconds only count with a quiet processor (no `cpu` lease holder). Asked the Admiral for that window, and whether practice may run slowly before it.
+
 **Next step, once the card is free:**
 1. Start the benchmark server in the background, on its own port so Johnny's Ollama app on 11434 stays as it is: `OLLAMA_HOST=127.0.0.1:11435 LLAMA_ARG_CACHE_RAM=512 OLLAMA_NUM_PARALLEL=1 OLLAMA_MAX_LOADED_MODELS=1 OLLAMA_KEEP_ALIVE=30m ollama serve`. Look at `tg = ... t/s` in its output before trusting any speed.
 2. Practice, C3, one run each: `scripts/run_exam.sh practice qwen3.5-precise:4b 1 4b-think 1`, then the same with `0 4b-nothink`, then both for 9b. Pick thinking on or off per model from these only. Agent changes are allowed here, never after seeing sealed answers.

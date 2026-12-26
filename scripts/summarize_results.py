@@ -11,7 +11,8 @@ from pathlib import Path
 from statistics import median
 
 COLUMNS = ["set", "id", "run", "question", "expected", "got", "pass", "tool_ok", "tools",
-           "summary", "model", "seed", "seconds", "tokens_in", "tokens_out"]
+           "summary", "model", "seed", "seconds", "tokens_in", "tokens_out",
+           "error"]
 
 
 def main(out: str, *files: str) -> None:

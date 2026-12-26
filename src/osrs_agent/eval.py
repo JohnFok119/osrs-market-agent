@@ -9,6 +9,7 @@ import time
 import uuid
 from pathlib import Path
 
+import httpx
 import yaml
 
 from osrs_agent.prices import FIXTURE_DIR, GRAPH_FIXTURE_DIR
@@ -201,11 +202,20 @@ def main(argv: list[str] | None = None) -> int:
                                 FixturePriceSource(SNAPSHOTS[args.snapshot]))
             trace = TraceHandler(dir=OUT_PATH.parent / "eval", run_id=f"{run}-q{e['id']}-r{k}")
             started = time.monotonic()
+            error = None
             try:
                 answer = ask(agent, e["question"], thread_id=str(uuid.uuid4()),
                              callbacks=[trace], decide=lambda _: False,
                              graph=e.get("graph"))
+            except (httpx.TransportError, ConnectionError) as exc:
+                # The model server is gone, so this is not an answer. Saving it would score every
+                # remaining question as wrong and a resume would skip them all. Prices come from
+                # files here, so the only connection is the one to the model.
+                print(f"question {e['id']} run {k}: lost the model server ({exc!r}); stopped, "
+                      "start again to resume", file=sys.stderr)
+                return 2
             except Exception as exc:  # a crash is a failed attempt, not a crashed eval
+                error = repr(exc)
                 print(f"question {e['id']} run {k} raised {exc!r}", file=sys.stderr)
                 answer = None
             tools = tools_from_trace(trace.path)
@@ -216,7 +226,7 @@ def main(argv: list[str] | None = None) -> int:
                 "tool_ok": tool_ok(e, tools), "tools": tools,
                 "summary": getattr(answer, "summary", None), "model": model_name,
                 "seed": config.SEED + k - 1, "seconds": round(time.monotonic() - started, 1),
-                "tokens_in": tokens_in, "tokens_out": tokens_out,
+                "tokens_in": tokens_in, "tokens_out": tokens_out, "error": error,
             }
             records.append(record)
             append_record(args.results, record)

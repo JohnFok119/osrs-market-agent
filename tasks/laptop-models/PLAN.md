@@ -53,7 +53,7 @@ A tie goes to thinking off, because it writes less: that decided 9b. Attempts: `
 
 ## Exam rules (C4), agreed with the Admiral 2026-12-26, before any sealed question
 
-1. **Freeze.** Agent, prompts and the thinking choice per model are committed first, and that commit goes in the report. After it no agent change. A fault found during the exam is written down, the exam finishes, Johnny decides.
+1. **Freeze: commit `4a85260`** (4b thinking on, 9b thinking off). Agent, prompts and the thinking choice per model are committed first, and that commit goes in the report. After it no agent change. A fault found during the exam is written down, the exam finishes, Johnny decides.
 2. **Window.** Request `cpu` too (holder `osrs-website`) when practice has ended. First window 9b, second 4b, one model each. Release `cpu` after each. The two short alaya-granary test parts (M10, M13) go first.
 3. **Speed first.** Let the laptop cool a few minutes, then measure on practice questions only; note clock, watts and processor load next to it. About two hours or less for three runs: do all three. Longer: one run of 80, then release `cpu`.
 4. **Still slow with cpu and gpu held:** release `cpu`, tell the Admiral the numbers, and run the exam slowly on the `gpu` lease alone. The seconds then do not count: write "speed not measured" and measure later on practice questions.

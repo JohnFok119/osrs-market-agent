@@ -40,7 +40,7 @@ def test_cli_prints_exact_value(monkeypatch, capsys, tmp_path):
     monkeypatch.setattr(cli, "default_model", _fake)
     monkeypatch.setattr(cli, "get_source", lambda: FixturePriceSource(FIXTURE_DIR))
     assert cli.main(["margin of bond?"]) == 0
-    assert "187,726 gp" in capsys.readouterr().out
+    assert "187,726" in capsys.readouterr().out.splitlines()
 
 
 def test_plain_text_final_turn_falls_back_to_structured_answer():
@@ -215,7 +215,7 @@ def test_cli_prints_by_kind(monkeypatch, capsys, tmp_path):
     out = _cli_out(monkeypatch, capsys, tmp_path, _ma(kind="list", items=["Shark", "Bass"]))
     assert out.splitlines() == ["S", "Shark, Bass"]
     out = _cli_out(monkeypatch, capsys, tmp_path, _ma(kind="number", value_gp=1234))
-    assert out.splitlines() == ["S", "1,234 gp"]
+    assert out.splitlines() == ["S", "1,234"]
 
 
 def test_cli_refusal_prints_summary_only(monkeypatch, capsys, tmp_path):

@@ -101,3 +101,37 @@ def test_live_mapping_cache_reused_then_corrupt_refetched(tmp_path):
     assert src.mapping() == [{"id": 1, "name": "X"}]
     assert len(hits) == 2
     assert not list((tmp_path / "cache").glob("*.tmp"))
+
+
+BAD_REPLIES = {
+    "server error": dict(status_code=503, text="busy"),
+    "not json": dict(status_code=200, text="<html>"),
+    "no data": dict(status_code=200, json={"error": "bad id"}),
+    "data of the wrong kind": dict(status_code=200, json={"data": None}),
+    "a point without a time": dict(status_code=200, json={"data": [{"avgHighPrice": 5}]}),
+}
+
+
+@pytest.mark.parametrize("reply", BAD_REPLIES.values(), ids=BAD_REPLIES)
+def test_live_bad_reply_is_prices_unavailable(tmp_path, reply):
+    import httpx
+
+    from osrs_agent.prices import PricesUnavailable
+
+    src = _live(tmp_path, lambda request: httpx.Response(**reply))
+    for read in (lambda: src.history(385, "1h"), lambda: src.timeseries(385, 7), src.latest,
+                 src.one_hour, src.mapping):
+        with pytest.raises(PricesUnavailable):
+            read()
+    assert not (tmp_path / "cache" / "mapping.json").exists()
+
+
+def test_live_lost_connection_is_prices_unavailable(tmp_path):
+    import httpx
+
+    from osrs_agent.prices import PricesUnavailable
+
+    def gone(request):
+        raise httpx.ConnectTimeout("too slow")
+    with pytest.raises(PricesUnavailable):
+        _live(tmp_path, gone).history(385, "1h")

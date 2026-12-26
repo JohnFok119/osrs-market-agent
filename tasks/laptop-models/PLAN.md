@@ -16,9 +16,22 @@ Johnny 2026-12-26: "go test the two laptop models", "keep going until both model
 - scope: `personal\osrs-market-agent`, branch `claude/laptop-models` (stacked on `claude/graph-reading`); the website is not touched
 - no merge, no deploy, no spending; rented models wait for Johnny
 - standing go (Admiral on Johnny's word, 2026-12-26 night): local commits, push this feature branch, draft pull request; never main
-- gate: C4 does not start before the Admiral's message about the Gemini Neon review of pull request 3 (fixes to agent code land first). C3 may start when the card is free and cool
+- gate: opened by the Admiral 2026-12-26 after the pull request 3 review. C4 may start once the review fixes are in, the full offline suite passes, C3 is done and the card is free and cool
 - stop when: C3 and C4 ticked and `uv run pytest` passes
 - ping the Admiral for: a blocker, a resource conflict, or all work done
+
+## Review of pull request 3 (Gemini Neon, 2026-12-26): fixed on this branch
+
+- **Start, end and percent change** use the first and last moment when both sides traded. Before, a one-sided live point moved the price by half the spread: Magic logs 6H said 686 and +0.3%, now 700 and +2.3%.
+- **Biggest rise and drop: my call, only neighbours one step apart count** (a live price inside the next step counts too). The other way was to say so in the tool's description, but then a slow change over missing steps still poses as a sudden one. When no neighbours exist the field is left out: Twisted bow 6H now has no biggest drop.
+- **Live high and low** keep their own times.
+- **Time answers** with a zone other than UTC are graded wrong; UTC, Z, +00:00 and seconds are fine.
+- **Price outages** come back from every tool as an error the model can read, and the live price is not fetched for 7D and longer.
+- **Command line** prints numbers without "gp" (it cannot tell a price from a count) and never "UTC UTC".
+- **Exam answers: none of the 60 graph questions changed.** Recomputed from the raw saved prices by `scripts/make_graph_questions.py`, with the same rules written a second time. Only a `tool_field` line was added to each. The other 40 questions do not use these tools' changed sums.
+- **Against the website:** its own chart code (`web/lib/chart.ts`) run on the saved prices gives the same highest, lowest and change for all 144 graphs (24 items, 6 ranges).
+- **For Johnny, small:** the website draws a live high and low both at the later of their two times, and a candle can close on a one-sided price. The agent no longer does either, so the last few minutes of a 6H or 1D graph can differ slightly from what it says.
+- **Not fixed, seen on the way:** `price_change` (daily averages) also accepts a one-sided first or last day. No day of any item the exam asks it about is one-sided.
 
 ## Handoff (2026-12-26, about 3:00 AM local)
 

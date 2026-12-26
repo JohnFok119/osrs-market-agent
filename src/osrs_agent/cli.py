@@ -1,6 +1,7 @@
 """Command line entry: osrs-agent "question"."""
 from __future__ import annotations
 
+import re
 import sys
 import uuid
 
@@ -24,11 +25,12 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     print(answer.summary)
     if answer.kind == "number" and answer.value_gp is not None:
-        print(f"{answer.value_gp:,} gp")
+        print(f"{answer.value_gp:,}")  # a price or a count; the summary says which
     elif answer.kind == "percent" and answer.value_percent is not None:
         print(f"{answer.value_percent}%")
     elif answer.kind == "time":
-        print(f"{answer.value_time} UTC")
+        bare = re.fullmatch(r"\d{4}-\d\d-\d\d(?:[ T]\d\d:\d\d(?::\d\d)?)?", answer.value_time.strip())
+        print(f"{answer.value_time} UTC" if bare else answer.value_time)
     elif answer.kind == "list":
         print(", ".join(answer.items))
     return 0

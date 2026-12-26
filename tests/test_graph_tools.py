@@ -120,3 +120,36 @@ def test_score_time_to_the_minute():
     for bad in ("2027-01-15 07:00", "2027-01-15", "2027-01-15 06:00-05:00", "2027-01-15 06:00 EST",
                 "2027-01-15 06:00+01:00", "2027-01-15 06:001", "2027-01-15 06:00 to 07:00"):
         assert not score(e, MarketAnswer(value_time=bad, **base)), bad
+
+
+def test_every_tool_answers_with_an_error_when_prices_cannot_be_read(tmp_path):
+    from osrs_agent.prices import PricesUnavailable
+
+    class Down(FixturePriceSource):
+        def _fail(self, *args):
+            raise PricesUnavailable("503")
+        latest = one_hour = timeseries = history = _fail
+
+    class AllDown(Down):
+        mapping = Down._fail
+
+    error = {"error": "prices could not be read right now"}
+    some = {t.name: t for t in make_tools(Down(FIXTURE_DIR), tmp_path / "wl.json")}
+    for name in ("get_latest_price", "get_volume", "flip_margin", "price_change", "price_graph",
+                 "volume_graph"):
+        assert some[name].invoke({"item": "Shark"}) == error, name
+    assert some["top_margins"].invoke({}) == error
+    for t in make_tools(AllDown(FIXTURE_DIR), tmp_path / "wl.json"):
+        assert t.invoke({} if t.name == "top_margins" else {"item": "Shark"}) == error, t.name
+
+
+def test_the_live_price_is_only_fetched_for_the_short_ranges(source, tools):
+    fetched = []
+    live = source.latest()
+    source.latest = lambda: fetched.append(1) or live
+    for time_range in ("7D", "30D", "90D", "1Y"):
+        tools["price_graph"].invoke({"item": "Shark", "time_range": time_range})
+        tools["volume_graph"].invoke({"item": "Shark", "time_range": time_range})
+    assert fetched == []
+    tools["price_graph"].invoke({"item": "Shark", "time_range": "1D"})
+    assert fetched == [1]

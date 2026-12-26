@@ -61,6 +61,13 @@ A tie goes to thinking off, because it writes less: that decided 9b. Attempts: `
 6. **Say in the report:** thinking on or off was chosen from one run of 30 questions, so 30 against 27 is a small difference.
 7. **After each window** one message to the Admiral: right answers per question set, median seconds, clock speed, whether `cpu` is released.
 
+## Exam log (C4)
+
+- **Window 1, 9b, 2026-12-26 9:00 AM, cpu and gpu both held:** still slow. 10 practice questions: 10 right, median 33.9 s, 240 answers would take 2.3 h; card 300 of 1560 MHz, 32 W against a 30 W limit, 66 C; processor load median 55%, and at 12 to 25% in the calm moments the card was no faster. So the busy processor is **not** the cause, as first guessed here.
+- **What fits the facts:** the card's own counter shows about 19 hours of slowdown, which is almost all the time since the laptop restarted on 2026-12-25 at 1:59 PM; Windows logged the power source changing at 2:04 and 2:05 PM. The runs before the restart were fast. Not proven.
+- **For Johnny:** unplug the charger, plug it back in, then restart the laptop if that does not help. Then `scripts/measure_speed.sh qwen3.5-precise:9b 0 9b` and `... qwen3.5-precise:4b 1 4b` give the real seconds.
+- **9b sealed exam** started 9:15 AM on the `gpu` lease alone, frozen commit `4a85260`, **speed not measured**.
+
 ## Review of pull request 3 (Gemini Neon, 2026-12-26): fixed on this branch
 
 - **Start, end and percent change** use the first and last moment when both sides traded. Before, a one-sided live point moved the price by half the spread: Magic logs 6H said 686 and +0.3%, now 700 and +2.3%.

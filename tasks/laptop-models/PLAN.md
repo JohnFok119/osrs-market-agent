@@ -20,6 +20,26 @@ Johnny 2026-12-26: "go test the two laptop models", "keep going until both model
 - stop when: C3 and C4 ticked and `uv run pytest` passes
 - ping the Admiral for: a blocker, a resource conflict, or all work done
 
+## Practice (C3)
+
+The Admiral allowed practice at the slow speed (2026-12-26): every practice second is worthless, tokens count. No time limit exists in the agent, the Ollama client or `run_exam.sh`. Runs start with enough free memory (4b: 3 GB, 9b: 5 GB) and stop under 2 GB; a stopped run resumes.
+
+**Round 1** found faults in the agent, all fixed with a failing test first. Results kept in `traces/laptop-models/round1/`.
+
+| Way | Graph practice | Tuned | Why answers were lost |
+|---|---|---|---|
+| 4b, thinking off | 19/20 | 9/10 | minus sign dropped; same tool call repeated to the limit |
+| 4b, thinking on | 20/20 | 10/10 | after the form fix; before it, question 20 was lost |
+| 9b, thinking off | 17/20 | 7/10 | value left out of the form (2), minus sign dropped, garbled tool calls (3) |
+| 9b, thinking on | not run | not run | stopped for the fixes |
+
+- **Form step:** never thinks (qwen3.5 thought there until its context was full), and always carries a value (it was optional).
+- **Garbled tool call:** Ollama answers 500 "expected element type"; now tried again, up to two times. The tokens of the garbled try are not counted.
+- **Repeated tool call:** goes straight to the answer.
+- **Rules text:** keep the minus sign.
+
+**Round 2** asks all four ways again on the fixed agent; the pick comes from round 2 only.
+
 ## Review of pull request 3 (Gemini Neon, 2026-12-26): fixed on this branch
 
 - **Start, end and percent change** use the first and last moment when both sides traded. Before, a one-sided live point moved the price by half the spread: Magic logs 6H said 686 and +0.3%, now 700 and +2.3%.

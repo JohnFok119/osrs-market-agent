@@ -66,7 +66,8 @@ A tie goes to thinking off, because it writes less: that decided 9b. Attempts: `
 - **Window 1, 9b, 2026-12-26 9:00 AM, cpu and gpu both held:** still slow. 10 practice questions: 10 right, median 33.9 s, 240 answers would take 2.3 h; card 300 of 1560 MHz, 32 W against a 30 W limit, 66 C; processor load median 55%, and at 12 to 25% in the calm moments the card was no faster. So the busy processor is **not** the cause, as first guessed here.
 - **What fits the facts:** the card's own counter shows 19 hours 12 minutes of slowdown at 9:11 AM, which is all the time since the laptop restarted on 2026-12-25 at 1:59 PM; Windows logged the power source changing at 2:04 and 2:05 PM. The runs before the restart were fast. Not proven.
 - **For Johnny:** unplug the charger, plug it back in, then restart the laptop if that does not help. Then `scripts/measure_speed.sh qwen3.5-precise:9b 0 9b` and `... qwen3.5-precise:4b 1 4b` give the real seconds.
-- **9b sealed exam** started 9:10 AM on the `gpu` lease alone, frozen commit `4a85260`, **speed not measured**.
+- **9b, thinking off: 234 of 240 right (97.5%), speed not measured, so not decided.** Newest sealed set 56/60 (93.3%), first sealed set 59/60, held-out 89/90, tuned 30/30; runs 76, 80 and 78 of 80. Attempts: `results/laptop-exam-qwen3.5-9b-nothink-runs3.csv`. Ran 9:10 to about 11:25 AM on the `gpu` lease alone, frozen commit `4a85260`.
+- **9b misses, for Johnny to decide on, nothing changed:** price graph and daily averages mixed up (sealed2 5 twice, sealed2 6); 110 instead of 112 for a 90-day high (sealed2 9); price graph opened for a trade amount (sealed1 10); a tool call Ollama could not read three times in a row (held-out 4).
 
 ## Review of pull request 3 (Gemini Neon, 2026-12-26): fixed on this branch
 

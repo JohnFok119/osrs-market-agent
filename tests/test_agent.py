@@ -244,3 +244,25 @@ def test_every_item_tool_calls_its_input_item(tmp_path):
 
     for t in make_tools(FixturePriceSource(FIXTURE_DIR), tmp_path / "wl.json"):
         assert t.name == "top_margins" or "item" in t.args
+
+
+def test_filling_in_the_form_never_thinks():
+    # With thinking on, qwen3.5 thought until its context was full here and returned nothing.
+    # The answer already exists in words at this point, so there is nothing to think about.
+    thought = []
+
+    class Thinker(FakeModel):
+        reasoning: bool | None = True
+
+        def with_structured_output(self, schema, **kwargs):
+            thought.append(self.reasoning)
+            return super().with_structured_output(schema, **kwargs)
+
+    plain = script_text(
+        [call("flip_margin", item="Old school bond")], "The flip margin is 187,726.",
+        MarketAnswer(kind="number", value_gp=187726, summary="ok"))
+    fake = Thinker(messages=plain.messages, structured=plain.structured)
+    a = ask(build_agent(fake, FixturePriceSource(FIXTURE_DIR)), "margin of bond?", thread_id="t14")
+    assert a.value_gp == 187726
+    assert thought == [False]
+    assert fake.reasoning is True  # only this one step

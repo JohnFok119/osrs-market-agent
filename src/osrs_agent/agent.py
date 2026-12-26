@@ -202,7 +202,12 @@ class StructuredAnswerFallback(AgentMiddleware):
             prompt = [system, *request.messages, ai, HumanMessage(
                 "Return your final answer as a MarketAnswer. "
                 "Copy numbers exactly from the tool results above. " + ANSWER_SHAPE)]
-            structured = request.model.with_structured_output(MarketAnswer, method="json_schema")
+            # The answer is there in words and only has to be copied into the form. Left to think,
+            # qwen3.5 thinks here until its context is full and returns nothing.
+            model = request.model
+            if hasattr(model, "reasoning"):
+                model = model.model_copy(update={"reasoning": False})
+            structured = model.with_structured_output(MarketAnswer, method="json_schema")
             for _attempt in range(2):
                 try:
                     out = structured.invoke(prompt)

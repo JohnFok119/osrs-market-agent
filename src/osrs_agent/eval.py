@@ -74,6 +74,17 @@ def tools_from_trace(path: Path) -> list[str]:
     return tools
 
 
+def tokens_from_trace(path: Path) -> tuple[int, int]:
+    """Tokens read and written over every model call of one attempt (what a rented model bills)."""
+    path = Path(path)
+    if not path.exists():
+        return 0, 0
+    calls = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line]
+    calls = [c for c in calls if c.get("event") == "llm_end"]
+    return (sum(c.get("tokens_in") or 0 for c in calls),
+            sum(c.get("tokens_out") or 0 for c in calls))
+
+
 def parse_only(text: str | None) -> set[int] | None:
     """'3,8' -> {3, 8}; None or empty -> None (all questions)."""
     if not text:
@@ -198,12 +209,14 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"question {e['id']} run {k} raised {exc!r}", file=sys.stderr)
                 answer = None
             tools = tools_from_trace(trace.path)
+            tokens_in, tokens_out = tokens_from_trace(trace.path)
             record = {
                 "id": e["id"], "run": k, "question": e["question"], "expected": e["expected"],
                 "got": got_value(e, answer), "pass": score(e, answer),
                 "tool_ok": tool_ok(e, tools), "tools": tools,
                 "summary": getattr(answer, "summary", None), "model": model_name,
                 "seed": config.SEED + k - 1, "seconds": round(time.monotonic() - started, 1),
+                "tokens_in": tokens_in, "tokens_out": tokens_out,
             }
             records.append(record)
             append_record(args.results, record)

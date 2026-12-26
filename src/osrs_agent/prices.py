@@ -24,6 +24,10 @@ MAPPING_TTL_S = 24 * 3600
 HISTORY_KEYS = ("timestamp", "avgHighPrice", "highPriceVolume", "avgLowPrice", "lowPriceVolume")
 
 
+class PricesUnavailable(Exception):
+    """The live prices could not be fetched, or came back in a shape we cannot read."""
+
+
 class PriceSource(Protocol):
     def mapping(self) -> list[dict]: ...
     def latest(self) -> dict[int, dict]: ...
@@ -31,6 +35,17 @@ class PriceSource(Protocol):
     def timeseries(self, item_id: int, lookback_days: int) -> list[dict]: ...
     def history(self, item_id: int, step: str) -> list[dict]: ...
     def now(self) -> float: ...
+
+
+def _data(payload, kind: type):
+    """The "data" part of a live reply, checked, so a bad reply cannot fail later inside a tool."""
+    data = payload.get("data") if isinstance(payload, dict) else None
+    if not isinstance(data, kind):
+        raise PricesUnavailable("reply without usable data")
+    if kind is list and not all(
+            isinstance(p, dict) and isinstance(p.get("timestamp"), (int, float)) for p in data):
+        raise PricesUnavailable("price point without a time")
+    return data
 
 
 def _int_keys(payload: dict) -> dict[int, dict]:
@@ -50,9 +65,12 @@ class LivePriceSource:
         )
 
     def _get(self, path: str, **params) -> dict | list:
-        r = self.client.get(path, params=params or None)
-        r.raise_for_status()
-        return r.json()
+        try:
+            r = self.client.get(path, params=params or None)
+            r.raise_for_status()
+            return r.json()
+        except (httpx.HTTPError, ValueError) as exc:  # ValueError: not JSON
+            raise PricesUnavailable(str(exc)) from exc
 
     def mapping(self) -> list[dict]:
         cache = self.cache_dir / "mapping.json"
@@ -62,6 +80,8 @@ class LivePriceSource:
         except (OSError, ValueError):  # missing or corrupt cache: refetch
             pass
         data = self._get("/mapping")
+        if not isinstance(data, list) or not data:
+            raise PricesUnavailable("reply without an item list")
         self.cache_dir.mkdir(parents=True, exist_ok=True)
         tmp = cache.with_name(f"mapping.json.{os.getpid()}.tmp")
         tmp.write_text(json.dumps(data), encoding="utf-8")
@@ -69,18 +89,17 @@ class LivePriceSource:
         return data
 
     def latest(self) -> dict[int, dict]:
-        return _int_keys(self._get("/latest"))
+        return _int_keys({"data": _data(self._get("/latest"), dict)})
 
     def one_hour(self) -> dict[int, dict]:
-        return _int_keys(self._get("/1h"))
+        return _int_keys({"data": _data(self._get("/1h"), dict)})
 
     def timeseries(self, item_id: int, lookback_days: int) -> list[dict]:
-        return _trim_series(
-            self._get("/timeseries", id=item_id, lookback="1y"), lookback_days
-        )
+        data = _data(self._get("/timeseries", id=item_id, lookback="1y"), list)
+        return _trim_series({"data": data}, lookback_days)
 
     def history(self, item_id: int, step: str) -> list[dict]:
-        return self._get(HISTORY_URL, id=item_id, timestep=step)["data"]
+        return _data(self._get(HISTORY_URL, id=item_id, timestep=step), list)
 
     def now(self) -> float:
         return time.time()

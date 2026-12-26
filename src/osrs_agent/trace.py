@@ -26,7 +26,10 @@ class TraceHandler(BaseCallbackHandler):
     def on_llm_end(self, response, **kwargs):
         gens = [g for batch in response.generations for g in batch]
         msg = getattr(gens[0], "message", None) if gens else None
+        usage = getattr(msg, "usage_metadata", None) or {}
         self._write("llm_end", generations=len(gens),
+                    tokens_in=usage.get("input_tokens", 0),
+                    tokens_out=usage.get("output_tokens", 0),
                     text=getattr(msg, "content", None) if msg is not None else None,
                     tool_calls=getattr(msg, "tool_calls", None) if msg is not None else None)
 

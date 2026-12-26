@@ -1,6 +1,9 @@
 import json
 from types import SimpleNamespace as NS
 
+import httpx
+import pytest
+
 import osrs_agent.agent as agent_mod
 import osrs_agent.eval as eval_mod
 
@@ -239,3 +242,32 @@ def test_main_reuses_saved_attempts_and_only_asks_new_runs(monkeypatch, tmp_path
     assert asked == []  # run 1 was already saved
     assert eval_mod.main(["--runs", "2", "--only", "1", "--results", str(results)]) == 0
     assert asked == [(1, 43)]
+
+
+@pytest.mark.parametrize("gone", [ConnectionError("down"), httpx.ConnectError("refused"),
+                                  httpx.RemoteProtocolError("died mid-answer")])
+def test_main_stops_without_saving_when_the_model_server_is_gone(monkeypatch, tmp_path, gone):
+    results = tmp_path / "r.jsonl"
+    _fake_agent(monkeypatch, tmp_path, {(1, 42): 5, (2, 42): 7})
+    real_ask = agent_mod.ask
+
+    def ask(agent, question, **kw):
+        if question == "q2":
+            raise gone
+        return real_ask(agent, question, **kw)
+    monkeypatch.setattr(agent_mod, "ask", ask)
+    assert eval_mod.main(["--results", str(results)]) == 2
+    assert [r["id"] for r in load_records(results)] == [1]  # q2 is asked again on the next start
+
+
+def test_main_saves_any_other_crash_as_a_failed_attempt_with_its_error(monkeypatch, tmp_path):
+    results = tmp_path / "r.jsonl"
+    _fake_agent(monkeypatch, tmp_path, {})
+
+    def ask(*a, **kw):
+        raise ValueError("bad tool call")
+    monkeypatch.setattr(agent_mod, "ask", ask)
+    assert eval_mod.main(["--results", str(results)]) == 1
+    saved = load_records(results)
+    assert [(r["id"], r["pass"], r["error"]) for r in saved] == [
+        (1, False, "ValueError('bad tool call')"), (2, False, "ValueError('bad tool call')")]

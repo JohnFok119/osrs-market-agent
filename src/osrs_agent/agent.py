@@ -33,6 +33,8 @@ Rules:
 - Flip margin, ROI and profit for a full buy limit come from the flip_margin tool.
 - Questions about a graph (highest, lowest, biggest rise or drop, and when) come from the
   price_graph tool; amounts traded over a time range come from the volume_graph tool.
+- How much a price changed: with a graph open, or a graph or chart named in the question, use
+  price_graph. Otherwise use price_change with the number of days.
 - If a line says which graph the visitor has open, "it" and "this" mean that item, and use that
   time range unless the question names another.
 - Give tools the full item name, with any part in brackets: "(4)" in "Super restore(4)" is part of
@@ -40,7 +42,8 @@ Rules:
 - If find_item or any tool says "not found", answer kind "refusal", say the item was not found and
   list the suggestions. Never guess another item.
 - Lists keep the order the tool returned.
-- Copy numbers exactly from tool results into your answer.
+- Copy numbers exactly from tool results into your answer, minus sign included: a drop of -4.2 is
+  -4.2, not 4.2.
 - """ + ANSWER_SHAPE
 
 
@@ -84,6 +87,38 @@ class MarketAnswer(BaseModel):
             self.value_percent = None
             self.value_time = None
         return self
+
+
+def _form(kind: str, **value) -> dict:
+    fields = {"kind": {"const": kind}, **value, "summary": {"type": "string"}}
+    return {"type": "object", "properties": fields, "required": list(fields),
+            "additionalProperties": False}
+
+
+# MarketAnswer as the model has to fill it in when its output is held to a schema: one shape per
+# kind, value included. In MarketAnswer itself the values are optional, and qwen3.5:9b left them out.
+FORM = {"anyOf": [
+    _form("number", value_gp={"type": "integer"}),
+    _form("percent", value_percent={"type": "number"}),
+    _form("time", value_time={"type": "string"}),
+    _form("list", items={"type": "array", "items": {"type": "string"}, "minItems": 1}),
+    _form("refusal"),
+]}
+
+
+def _repeats(ai: AIMessage, messages: list) -> bool:
+    """True when every tool call asks what was already asked since the visitor's last question."""
+    def key(c: dict) -> tuple:
+        return c["name"], json.dumps(c["args"], sort_keys=True)
+
+    asked = set()
+    for m in messages:
+        if isinstance(m, HumanMessage):
+            asked.clear()
+        elif isinstance(m, AIMessage):
+            asked.update(key(c) for c in m.tool_calls)
+    return bool(ai.tool_calls) and all(
+        c["name"] != "MarketAnswer" and key(c) in asked for c in ai.tool_calls)
 
 
 def _find_text_tool_call(text: str, tool_names: set[str]) -> dict | None:
@@ -145,11 +180,12 @@ _MAX_TURN_RETRIES = 2
 
 
 class StructuredAnswerFallback(AgentMiddleware):
-    """Force a MarketAnswer when the model answers in plain text.
+    """Force a MarketAnswer when the model answers in plain text or asks a tool the same thing twice.
 
     ChatOllama ignores tool_choice, so ToolStrategy cannot force the final tool call.
-    When the model replies without any tool call, re-ask with constrained decoding
-    (json_schema) and return the result as if it were a MarketAnswer tool call.
+    When the model replies without any tool call, or only repeats calls whose results it already
+    has, re-ask with constrained decoding (json_schema) and return the result as if it were a
+    MarketAnswer tool call.
     """
 
     def wrap_model_call(self, request, handler):
@@ -168,7 +204,8 @@ class StructuredAnswerFallback(AgentMiddleware):
             try:
                 response = handler(req)
             except ResponseError as exc:
-                if "repeat" not in str(exc).lower() or last:
+                # 500: Ollama could not read what the model wrote, such as a garbled tool call
+                if ("repeat" not in str(exc).lower() and exc.status_code != 500) or last:
                     raise
                 req = req.override(messages=[*req.messages, empty_nudge])
                 continue
@@ -188,19 +225,29 @@ class StructuredAnswerFallback(AgentMiddleware):
         if response.structured_response is not None or not response.result:
             return response
         ai = response.result[-1]
-        if not isinstance(ai, AIMessage) or ai.tool_calls:
+        if not isinstance(ai, AIMessage):
             return response
-        text = ai.content if isinstance(ai.content, str) else str(ai.content)
-        recovered = _find_text_tool_call(text, tool_names)
-        if recovered is not None:
-            return ModelResponse(result=[AIMessage(content="", tool_calls=[recovered])])
-        parsed = _parse_inline(text)
+        repeats = _repeats(ai, request.messages)
+        if ai.tool_calls and not repeats:
+            return response
+        parsed = None
+        if not repeats:
+            text = ai.content if isinstance(ai.content, str) else str(ai.content)
+            recovered = _find_text_tool_call(text, tool_names)
+            if recovered is not None:
+                return ModelResponse(result=[AIMessage(content="", tool_calls=[recovered])])
+            parsed = _parse_inline(text)
         if parsed is None:
             system = SystemMessage(request.system_prompt or SYSTEM_PROMPT)
-            prompt = [system, *request.messages, ai, HumanMessage(
-                "Return your final answer as a MarketAnswer. "
-                "Copy numbers exactly from the tool results above. " + ANSWER_SHAPE)]
-            structured = request.model.with_structured_output(MarketAnswer, method="json_schema")
+            prompt = [system, *request.messages, *([] if repeats else [ai]), HumanMessage(
+                "Return your final answer as a MarketAnswer. Copy numbers exactly from the tool "
+                "results above, minus signs included. " + ANSWER_SHAPE)]
+            # The answer is there in words and only has to be copied into the form. Left to think,
+            # qwen3.5 thinks here until its context is full and returns nothing.
+            model = request.model
+            if hasattr(model, "reasoning"):
+                model = model.model_copy(update={"reasoning": False})
+            structured = model.with_structured_output(FORM, method="json_schema")
             for _attempt in range(2):
                 try:
                     out = structured.invoke(prompt)

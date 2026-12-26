@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import difflib
+import functools
 import json
 from pathlib import Path
 from typing import Literal
@@ -9,10 +10,22 @@ from typing import Literal
 from langchain_core.tools import BaseTool, tool
 
 from osrs_agent import history, market
-from osrs_agent.prices import PriceSource
+from osrs_agent.prices import PriceSource, PricesUnavailable
 
 
 TimeRange = Literal["6H", "1D", "7D", "30D", "90D", "1Y"]
+
+
+def readable(fn):
+    """Answer with an error the model can read when the live prices are down, instead of raising
+    out of the whole run."""
+    @functools.wraps(fn)
+    def wrapped(*args, **kwargs):
+        try:
+            return fn(*args, **kwargs)
+        except PricesUnavailable:
+            return {"error": "prices could not be read right now"}
+    return wrapped
 
 
 def make_tools(source: PriceSource, watchlist_path: Path | None = None) -> list[BaseTool]:
@@ -37,6 +50,7 @@ def make_tools(source: PriceSource, watchlist_path: Path | None = None) -> list[
         return {"error": "not found", "suggestions": [by_lower[c] for c in close]}
 
     @tool
+    @readable
     def find_item(item: str) -> dict:
         """Look up an item by its exact name (any letter case). Returns its id, name,
         members flag and Grand Exchange buy limit. If not found, returns 3 suggested names."""
@@ -46,6 +60,7 @@ def make_tools(source: PriceSource, watchlist_path: Path | None = None) -> list[
         return {"id": m["id"], "name": m["name"], "members": m["members"], "limit": m.get("limit")}
 
     @tool
+    @readable
     def get_latest_price(item: str) -> dict:
         """Get the latest instant-buy and instant-sell price of an item in gp.
         instant_buy_price is what a buyer pays right now (the latest 'high');
@@ -61,6 +76,7 @@ def make_tools(source: PriceSource, watchlist_path: Path | None = None) -> list[
         }
 
     @tool
+    @readable
     def get_volume(item: str) -> dict:
         """Get how many of an item were traded in the last hour (buys plus sells)."""
         m = resolve(item)
@@ -71,6 +87,7 @@ def make_tools(source: PriceSource, watchlist_path: Path | None = None) -> list[
         return {"item": m["name"], "last_hour_volume": vol}
 
     @tool
+    @readable
     def flip_margin(item: str) -> dict:
         """Work out the profit of flipping one item: buy at the latest instant-sell price
         (low), sell at the latest instant-buy price (high), minus the 2% Grand Exchange tax.
@@ -97,6 +114,7 @@ def make_tools(source: PriceSource, watchlist_path: Path | None = None) -> list[
         return out
 
     @tool
+    @readable
     def top_margins(n: int = 5, members: bool | None = None, min_volume: int = 0) -> list[dict]:
         """List the n items with the best flip margin (gp profit per item after tax).
         members: True for members-only items, False for free-to-play, omit for any.
@@ -126,8 +144,11 @@ def make_tools(source: PriceSource, watchlist_path: Path | None = None) -> list[
         return rows[:n]
 
     @tool
+    @readable
     def price_change(item: str, lookback_days: int = 7) -> dict:
-        """Percent change of an item's average daily price over the last lookback_days days."""
+        """How much an item's price changed over the last lookback_days days, in percent, from its
+        average price per day. Use this when no graph is open and the question names no graph:
+        a day is 1, a week is 7, a month is 30, and any other number of days works too."""
         m = resolve(item)
         if m is None:
             return not_found(item)
@@ -153,24 +174,28 @@ def make_tools(source: PriceSource, watchlist_path: Path | None = None) -> list[
 
     def graph_points(m: dict, time_range: str) -> list[dict]:
         step, _ = history.RANGES[time_range]
-        return history.window(source.history(m["id"], step), time_range,
-                              source.latest().get(m["id"]), source.now())
+        live = source.latest().get(m["id"]) if step == "5m" else None  # window() uses it there only
+        return history.window(source.history(m["id"], step), time_range, live, source.now())
 
     @tool
+    @readable
     def price_graph(item: str, time_range: TimeRange = "7D") -> dict:
         """Read the price graph of an item over a time range: 6H, 1D, 7D, 30D, 90D or 1Y.
+        For how much a price changed, use this only when a graph is open or the question names one.
         Returns highest_price and lowest_price with the time each happened, start_price,
         end_price and percent_change from start to end, and the biggest rise and biggest drop
-        from one step to the next, in percent, with their times. Times are UTC."""
+        from one step to the next, in percent, with their times. Anything that cannot be worked
+        out is left out. Times are UTC."""
         m = resolve(item)
         if m is None:
             return not_found(item)
-        facts = history.price_facts(graph_points(m, time_range))
+        facts = history.price_facts(graph_points(m, time_range), history.RANGES[time_range][0])
         if facts is None:
             return {"error": "no price history"}
         return {"item": m["name"], "time_range": time_range, **facts}
 
     @tool
+    @readable
     def volume_graph(item: str, time_range: TimeRange = "7D") -> dict:
         """Read how much of an item was traded over a time range: 6H, 1D, 7D, 30D, 90D or 1Y.
         Returns total_traded, usual_amount per step, busiest_amount with its time,
@@ -187,6 +212,7 @@ def make_tools(source: PriceSource, watchlist_path: Path | None = None) -> list[
                 "step": history.STEP_WORDS[step], **facts}
 
     @tool
+    @readable
     def add_to_watchlist(item: str) -> dict:
         """Add an item to the saved watchlist file (no duplicates)."""
         m = resolve(item)

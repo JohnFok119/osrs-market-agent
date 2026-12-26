@@ -4,11 +4,13 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sys
 import time
 import uuid
 from pathlib import Path
 
+import httpx
 import yaml
 
 from osrs_agent.prices import FIXTURE_DIR, GRAPH_FIXTURE_DIR
@@ -26,6 +28,16 @@ def load_questions(path: Path = QUESTIONS) -> list[dict]:
 
 KIND_FOR_FIELD = {"value_gp": "number", "value_percent": "percent", "items": "list",
                   "value_time": "time"}
+
+
+# "2026-12-18 13:00", with T, seconds or a UTC mark allowed; any other time zone is a wrong answer
+UTC_TIME = re.compile(r"(\d{4}-\d\d-\d\d)[ T](\d\d:\d\d)(?::\d\d(?:\.\d+)?)?"
+                      r"\s*\(?(?:UTC|GMT|Z|[+-]00:?00)?\)?", re.IGNORECASE)
+
+
+def utc_minute(text) -> str | None:
+    m = UTC_TIME.fullmatch(str(text).strip())
+    return f"{m[1]} {m[2]}" if m else None
 
 
 def got_value(entry: dict, answer):
@@ -46,8 +58,8 @@ def score(entry: dict, answer) -> bool:
         return isinstance(got, int) and not isinstance(got, bool) and got == expected
     if field == "value_percent":
         return round(got, 1) == round(expected, 1)
-    if field == "value_time":  # to the minute, whatever separator the model copied
-        return str(got).strip().replace("T", " ")[:16] == expected
+    if field == "value_time":  # to the minute
+        return utc_minute(got) == expected
     if field == "items":
         if len(got) != len(expected):
             return False
@@ -72,6 +84,17 @@ def tools_from_trace(path: Path) -> list[str]:
         if rec.get("event") == "tool_start" and rec.get("tool"):
             tools.append(rec["tool"])
     return tools
+
+
+def tokens_from_trace(path: Path) -> tuple[int, int]:
+    """Tokens read and written over every model call of one attempt (what a rented model bills)."""
+    path = Path(path)
+    if not path.exists():
+        return 0, 0
+    calls = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line]
+    calls = [c for c in calls if c.get("event") == "llm_end"]
+    return (sum(c.get("tokens_in") or 0 for c in calls),
+            sum(c.get("tokens_out") or 0 for c in calls))
 
 
 def parse_only(text: str | None) -> set[int] | None:
@@ -190,20 +213,31 @@ def main(argv: list[str] | None = None) -> int:
                                 FixturePriceSource(SNAPSHOTS[args.snapshot]))
             trace = TraceHandler(dir=OUT_PATH.parent / "eval", run_id=f"{run}-q{e['id']}-r{k}")
             started = time.monotonic()
+            error = None
             try:
                 answer = ask(agent, e["question"], thread_id=str(uuid.uuid4()),
                              callbacks=[trace], decide=lambda _: False,
                              graph=e.get("graph"))
+            except (httpx.TransportError, ConnectionError) as exc:
+                # The model server is gone, so this is not an answer. Saving it would score every
+                # remaining question as wrong and a resume would skip them all. Prices come from
+                # files here, so the only connection is the one to the model.
+                print(f"question {e['id']} run {k}: lost the model server ({exc!r}); stopped, "
+                      "start again to resume", file=sys.stderr)
+                return 2
             except Exception as exc:  # a crash is a failed attempt, not a crashed eval
+                error = repr(exc)
                 print(f"question {e['id']} run {k} raised {exc!r}", file=sys.stderr)
                 answer = None
             tools = tools_from_trace(trace.path)
+            tokens_in, tokens_out = tokens_from_trace(trace.path)
             record = {
                 "id": e["id"], "run": k, "question": e["question"], "expected": e["expected"],
                 "got": got_value(e, answer), "pass": score(e, answer),
                 "tool_ok": tool_ok(e, tools), "tools": tools,
                 "summary": getattr(answer, "summary", None), "model": model_name,
                 "seed": config.SEED + k - 1, "seconds": round(time.monotonic() - started, 1),
+                "tokens_in": tokens_in, "tokens_out": tokens_out, "error": error,
             }
             records.append(record)
             append_record(args.results, record)

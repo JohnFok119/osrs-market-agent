@@ -5,30 +5,35 @@
 - id: 1
   question: "How much has the price of a Shark changed this past week, in percent to one decimal?"
   expected_tool: price_change
+  tool_field: percent_change
   expected: -2.8
   answer_field: value_percent
   arithmetic: "Shark 7: daily middle 759.340 -> 738.060: -2.802%"
 - id: 2
   question: "What percent did the Twisted bow move in the last day? One decimal."
   expected_tool: price_change
+  tool_field: percent_change
   expected: -0.1
   answer_field: value_percent
   arithmetic: "Twisted bow 1: daily middle 1385135063.125 -> 1383545359.075: -0.115%"
 - id: 3
   question: "Percent change of Ranarr weed over two weeks, one decimal?"
   expected_tool: price_change
+  tool_field: percent_change
   expected: -0.6
   answer_field: value_percent
   arithmetic: "Ranarr weed 14: daily middle 4995.420 -> 4963.600: -0.637%"
 - id: 4
   question: "Compared with 90 days ago, how many percent is Coal up or down? One decimal."
   expected_tool: price_change
+  tool_field: percent_change
   expected: 0.9
   answer_field: value_percent
   arithmetic: "Coal 90: daily middle 143.500 -> 144.740: 0.864%"
 - id: 5
   question: "zulrah's scales past month, up or down and by what percent?"
   expected_tool: price_change
+  tool_field: percent_change
   expected: 0.7
   answer_field: value_percent
   arithmetic: "Zulrah's scales 30: daily middle 118.440 -> 119.285: 0.713%"
@@ -36,6 +41,7 @@
   question: "How much has this changed over the past week, in percent?"
   graph: {item: "Blood rune", range: 7D}
   expected_tool: price_graph
+  tool_field: percent_change
   expected: -2.7
   answer_field: value_percent
   arithmetic: "Blood rune 7D: middle 296.0 -> 288.0: -2.703%"
@@ -43,12 +49,14 @@
   question: "Start to finish, what's the percent change here?"
   graph: {item: "Bandos chestplate", range: 90D}
   expected_tool: price_graph
+  tool_field: percent_change
   expected: -23.8
   answer_field: value_percent
   arithmetic: "Bandos chestplate 90D: middle 22477642.0 -> 17122994.0: -23.822%"
 - id: 8
   question: "On the 1Y chart, how many percent did Magic logs change from start to end?"
   expected_tool: price_graph
+  tool_field: percent_change
   expected: -36.0
   answer_field: value_percent
   arithmetic: "Magic logs 1Y: middle 1059.5 -> 678.5: -35.960%"
@@ -56,6 +64,7 @@
   question: "And what was the highest price over the last 90 days?"
   graph: {item: "Lobster", range: 7D}
   expected_tool: price_graph
+  tool_field: highest_price
   expected: 112
   answer_field: value_gp
   arithmetic: "Lobster 90D: 359 points, high = 112 at 2026-09-26 12:00"
@@ -63,6 +72,7 @@
   question: "What about Anglerfish, what was the lowest price of that on the 30D graph?"
   graph: {item: "Shark", range: 7D}
   expected_tool: price_graph
+  tool_field: lowest_price
   expected: 1267
   answer_field: value_gp
   arithmetic: "Anglerfish 30D: 119 points, low = 1267 at 2026-12-24 06:00"
@@ -70,6 +80,7 @@
   question: "When was this at its most expensive?"
   graph: {item: "Ghrazi rapier", range: 30D}
   expected_tool: price_graph
+  tool_field: highest_time
   expected: "2026-11-28 00:00"
   answer_field: value_time
   arithmetic: "Ghrazi rapier 30D: 119 points, high = 19313334 at 2026-11-28 00:00"
@@ -77,6 +88,7 @@
   question: "Add it all up: how many were traded over this graph?"
   graph: {item: "Feather", range: 90D}
   expected_tool: volume_graph
+  tool_field: total_traded
   expected: 8960602675
   answer_field: value_gp
   arithmetic: "Feather 90D: high amounts 6147397519 + low amounts 2813205156"
@@ -84,6 +96,7 @@
   question: "What's the steepest one-step fall, in percent?"
   graph: {item: "Gold bar", range: 30D}
   expected_tool: price_graph
+  tool_field: biggest_drop_percent
   expected: -12.4
   answer_field: value_percent
   arithmetic: "Gold bar 30D: 2026-12-20 18:00: middle 76.5 -> 67.0 = -12.418%"
@@ -91,6 +104,7 @@
   question: "Lowest price on here?"
   graph: {item: "Prayer potion(4)", range: 7D}
   expected_tool: price_graph
+  tool_field: lowest_price
   expected: 7501
   answer_field: value_gp
   arithmetic: "Prayer potion(4) 7D: 166 points, low = 7501 at 2026-12-22 01:00"
@@ -98,6 +112,7 @@
   question: "When did the price shoot up the most?"
   graph: {item: "Nature rune", range: 30D}
   expected_tool: price_graph
+  tool_field: biggest_rise_time
   expected: "2026-12-04 12:00"
   answer_field: value_time
   arithmetic: "Nature rune 30D: 2026-12-04 12:00: middle 147.5 -> 158.5 = 7.458%"
@@ -105,30 +120,35 @@
   question: "When were the most of these traded?"
   graph: {item: "Lobster", range: 1D}
   expected_tool: volume_graph
+  tool_field: busiest_time
   expected: "2026-12-24 17:00"
   answer_field: value_time
   arithmetic: "Lobster 1D: busiest step 2026-12-24 17:00: 1431 + 18065 = 19496"
 - id: 17
   question: "What's the most a Steel cannonball cost in the last 7 days?"
   expected_tool: price_graph
+  tool_field: highest_price
   expected: 242
   answer_field: value_gp
   arithmetic: "Steel cannonball 7D: 167 points, high = 242 at 2026-12-25 07:00"
 - id: 18
   question: "When were Yew logs at their cheapest over the last 90 days?"
   expected_tool: price_graph
+  tool_field: lowest_time
   expected: "2026-11-19 12:00"
   answer_field: value_time
   arithmetic: "Yew logs 90D: 359 points, low = 43 at 2026-11-19 12:00"
 - id: 19
   question: "On the 30D graph, how many Death runes were traded in the busiest step?"
   expected_tool: volume_graph
+  tool_field: busiest_amount
   expected: 19041072
   answer_field: value_gp
   arithmetic: "Death rune 30D: busiest step 2026-12-18 18:00: 9693623 + 9347449 = 19041072"
 - id: 20
   question: "How big was the largest one-step climb of Dragon bones on the 7D graph, in percent?"
   expected_tool: price_graph
+  tool_field: biggest_rise_percent
   expected: 2.0
   answer_field: value_percent
   arithmetic: "Dragon bones 7D: 2026-12-22 06:00: middle 3689.0 -> 3763.0 = 2.006%"

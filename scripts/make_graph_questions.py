@@ -87,6 +87,11 @@ SEALED_2 = [
     (0, "Death rune", "30D", "busy", "On the 30D graph, how many Death runes were traded in the busiest step?"),
     (0, "Dragon bones", "7D", "rise", "How big was the largest one-step climb of Dragon bones on the 7D graph, in percent?"),
 ]
+TOOL_FIELD = {"high": "highest_price", "high_when": "highest_time", "low": "lowest_price",
+              "low_when": "lowest_time", "change": "percent_change", "days": "percent_change",
+              "rise": "biggest_rise_percent", "rise_when": "biggest_rise_time",
+              "drop": "biggest_drop_percent", "drop_when": "biggest_drop_time",
+              "total": "total_traded", "busy": "busiest_amount", "busy_when": "busiest_time"}
 FIELD = {"high": "value_gp", "low": "value_gp", "total": "value_gp", "busy": "value_gp",
          "change": "value_percent", "days": "value_percent", "rise": "value_percent", "drop": "value_percent"}
 
@@ -106,7 +111,7 @@ def rows_in_view(item, span):
         lo = live["low"] if live["lowTime"] > edge else None
         if hi or lo:
             rows.append([max(live["highTime"] if hi else 0, live["lowTime"] if lo else 0),
-                         hi, 0, lo, 0])
+                         hi, 0, lo, 0, live["highTime"], live["lowTime"]])
     return rows
 
 
@@ -136,7 +141,10 @@ def work_out(item, span, fact):
     rows = rows_in_view(item, span)
     name = f"{item} {span} {fact}"
     if fact in ("high", "low", "high_when", "low_when"):
-        seen = [(v, r[0]) for r in rows for v in (r[1], r[3]) if v is not None]
+        # the live row (7 long) has a time per side
+        seen = [pair for r in rows for pair in ((r[1], r[5] if len(r) == 7 else r[0]),
+                                                (r[3], r[6] if len(r) == 7 else r[0]))
+                if pair[0] is not None]
         top = (max if fact.startswith("high") else min)(v for v, _ in seen)
         times = [t for v, t in seen if v == top]
         note = f"{len(rows)} points, {fact[:4].strip('_')} = {top} at {text(times[0])}"
@@ -152,16 +160,16 @@ def work_out(item, span, fact):
         r = rows[sums.index(big)]
         note = f"busiest step {text(r[0])}: {r[2]} + {r[4]} = {big}"
         return (text(r[0]) if fact == "busy_when" else big), note
-    if fact == "change":
-        def mid(r):
-            sides = [v for v in (r[1], r[3]) if v is not None]
-            return Fraction(sum(sides), len(sides))
-        a, b = mid(rows[0]), mid(rows[-1])
-        return tenth((b - a) / a * 100), f"middle {float(a)} -> {float(b)}: {float((b - a) / a * 100):.3f}%"
     two = [r for r in rows if r[1] is not None and r[3] is not None]
-    moves = [(Fraction(b[1] + b[3], a[1] + a[3]) - 1) * 100 for a, b in zip(two, two[1:])]
+    if fact == "change":  # between the first and last moment when both sides traded
+        a, b = (Fraction(r[1] + r[3], 2) for r in (two[0], two[-1]))
+        return tenth((b - a) / a * 100), f"middle {float(a)} -> {float(b)}: {float((b - a) / a * 100):.3f}%"
+    # neighbours only: the next step, or a live price inside it, is under two steps away
+    width = {"5m": 300, "1h": 3600, "6h": 21600, "24h": 86400}[SPAN[span][0]]
+    pairs = [(a, b) for a, b in zip(two, two[1:]) if b[0] - a[0] < 2 * width]
+    moves = [(Fraction(b[1] + b[3], a[1] + a[3]) - 1) * 100 for a, b in pairs]
     best = only((max if fact.startswith("rise") else min)(moves), moves, name)
-    a, b = two[moves.index(best)], two[moves.index(best) + 1]
+    a, b = pairs[moves.index(best)]
     note = f"{text(b[0])}: middle {(a[1] + a[3]) / 2} -> {(b[1] + b[3]) / 2} = {float(best):.3f}%"
     return (text(b[0]) if fact.endswith("when") else tenth(best)), note
 
@@ -181,7 +189,7 @@ def write(path, intro, specs):
             shown, shown_range = (item, span) if is_open == 1 else is_open
             lines.append(f"  graph: {{item: {json.dumps(shown)}, range: {shown_range}}}")
         tool = "volume_graph" if volume else "price_change" if fact == "days" else "price_graph"
-        lines += [f"  expected_tool: {tool}",
+        lines += [f"  expected_tool: {tool}", f"  tool_field: {TOOL_FIELD[fact]}",
                   f"  expected: {json.dumps(value)}",
                   f"  answer_field: {FIELD.get(fact, 'value_time')}",
                   f"  arithmetic: {json.dumps(f'{item} {span}: {note}')}"]

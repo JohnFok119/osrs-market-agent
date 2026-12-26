@@ -1,7 +1,7 @@
 """The two graph tools and the "graph open" line, on made-up prices (arithmetic in comments)."""
 import pytest
 
-from fake_model import answer, call, script
+from fake_model import FakeModel, answer, call, script
 from osrs_agent.agent import MarketAnswer, ask, build_agent, with_graph
 from osrs_agent.eval import score
 from osrs_agent.prices import FIXTURE_DIR, FixturePriceSource
@@ -78,18 +78,29 @@ def test_the_first_snapshot_has_no_history():
     assert FixturePriceSource(FIXTURE_DIR).history(385, "1h") == []
 
 
-def test_open_graph_reaches_the_model():
+def test_open_graph_line():
     assert with_graph("When did it peak?", None) == "When did it peak?"
     assert with_graph("When did it peak?", {"item": "Shark", "range": "7D"}) == (
         "[Graph open: Shark, time range 7D]\nWhen did it peak?")
 
 
 def test_agent_answers_with_a_time(source):
-    fake = script([call("price_graph", item="Shark", time_range="7D")],
-                  answer(kind="time", value_time="2027-01-15 06:00", summary="It peaked at 06:00."))
+    read = []
+
+    class Listening(FakeModel):
+        def _generate(self, messages, *args, **kwargs):
+            read.append([m.content for m in messages])
+            return super()._generate(messages, *args, **kwargs)
+
+    fake = Listening(messages=script(
+        [call("price_graph", item="Shark", time_range="7D")],
+        answer(kind="time", value_time="2027-01-15 06:00", summary="It peaked at 06:00.")).messages)
     a = ask(build_agent(fake, source), "When did it peak?", thread_id="g1",
             graph={"item": "Shark", "range": "7D"})
     assert (a.kind, a.value_time) == ("time", "2027-01-15 06:00")
+    assert len(read) == 2
+    for messages in read:  # the line is in front of the model on every call
+        assert "[Graph open: Shark, time range 7D]\nWhen did it peak?" in messages
 
 
 def test_time_answer_rules():

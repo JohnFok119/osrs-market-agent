@@ -30,4 +30,5 @@ def test_tool_result_holds_the_expected_answer(tools, name, q):
     args = {"lookback_days": int(time_range)} if time_range.isdigit() else {"time_range": time_range}
     result = tools[q["expected_tool"]].invoke({"item": item, **args})
     assert result["item"] == item
-    assert q["expected"] in result.values()
+    got = result[q["tool_field"]]  # the named field: a right number in the wrong place is a miss
+    assert type(got) is type(q["expected"]) and got == q["expected"]

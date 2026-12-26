@@ -5,6 +5,7 @@
   question: "What was the highest price?"
   graph: {item: "Abyssal whip", range: 7D}
   expected_tool: price_graph
+  tool_field: highest_price
   expected: 792508
   answer_field: value_gp
   arithmetic: "Abyssal whip 7D: 166 points, high = 792508 at 2026-12-18 13:00"
@@ -12,6 +13,7 @@
   question: "What's the lowest it went?"
   graph: {item: "Shark", range: 1D}
   expected_tool: price_graph
+  tool_field: lowest_price
   expected: 723
   answer_field: value_gp
   arithmetic: "Shark 1D: 288 points, low = 723 at 2026-12-24 15:50"
@@ -19,6 +21,7 @@
   question: "When did it peak?"
   graph: {item: "Twisted bow", range: 30D}
   expected_tool: price_graph
+  tool_field: highest_time
   expected: "2026-12-05 00:00"
   answer_field: value_time
   arithmetic: "Twisted bow 30D: 119 points, high = 1404069899 at 2026-12-05 00:00"
@@ -26,6 +29,7 @@
   question: "When was it cheapest?"
   graph: {item: "Runite bar", range: 7D}
   expected_tool: price_graph
+  tool_field: lowest_time
   expected: "2026-12-19 14:00"
   answer_field: value_time
   arithmetic: "Runite bar 7D: 167 points, low = 12019 at 2026-12-19 14:00"
@@ -33,6 +37,7 @@
   question: "How much did it change from the start to the end of this graph, in percent?"
   graph: {item: "Dragon bones", range: 90D}
   expected_tool: price_graph
+  tool_field: percent_change
   expected: 2.0
   answer_field: value_percent
   arithmetic: "Dragon bones 90D: middle 3716.5 -> 3792.0: 2.031%"
@@ -40,6 +45,7 @@
   question: "What was the biggest single drop, in percent?"
   graph: {item: "Ranarr weed", range: 30D}
   expected_tool: price_graph
+  tool_field: biggest_drop_percent
   expected: -0.7
   answer_field: value_percent
   arithmetic: "Ranarr weed 30D: 2026-12-24 12:00: middle 4972.0 -> 4938.5 = -0.674%"
@@ -47,6 +53,7 @@
   question: "When was the biggest jump up?"
   graph: {item: "Magic logs", range: 7D}
   expected_tool: price_graph
+  tool_field: biggest_rise_time
   expected: "2026-12-24 05:00"
   answer_field: value_time
   arithmetic: "Magic logs 7D: 2026-12-24 05:00: middle 680.5 -> 696.0 = 2.278%"
@@ -54,6 +61,7 @@
   question: "How many were traded in total?"
   graph: {item: "Coal", range: 7D}
   expected_tool: volume_graph
+  tool_field: total_traded
   expected: 260864479
   answer_field: value_gp
   arithmetic: "Coal 7D: high amounts 126327619 + low amounts 134536860"
@@ -61,6 +69,7 @@
   question: "When was it traded the most?"
   graph: {item: "Blood rune", range: 30D}
   expected_tool: volume_graph
+  tool_field: busiest_time
   expected: "2026-12-20 18:00"
   answer_field: value_time
   arithmetic: "Blood rune 30D: busiest step 2026-12-20 18:00: 16633911 + 10319863 = 26953774"
@@ -68,66 +77,77 @@
   question: "How many were traded in the busiest moment?"
   graph: {item: "Prayer potion(4)", range: 1D}
   expected_tool: volume_graph
+  tool_field: busiest_amount
   expected: 9035
   answer_field: value_gp
   arithmetic: "Prayer potion(4) 1D: busiest step 2026-12-24 23:40: 3220 + 5815 = 9035"
 - id: 11
   question: "What was the highest price of Yew logs in the last 30 days?"
   expected_tool: price_graph
+  tool_field: highest_price
   expected: 93
   answer_field: value_gp
   arithmetic: "Yew logs 30D: 119 points, high = 93 at 2026-11-28 18:00"
 - id: 12
   question: "What is the lowest price a Nature rune had over the last year?"
   expected_tool: price_graph
+  tool_field: lowest_price
   expected: 83
   answer_field: value_gp
   arithmetic: "Nature rune 1Y: 363 points, low = 83 at 2026-01-11 00:00"
 - id: 13
   question: "When was the Bandos chestplate at its highest in the last 90 days?"
   expected_tool: price_graph
+  tool_field: highest_time
   expected: "2026-10-17 12:00"
   answer_field: value_time
   arithmetic: "Bandos chestplate 90D: 359 points, high = 23044702 at 2026-10-17 12:00"
 - id: 14
   question: "When was the Old school bond at its lowest in the past year?"
   expected_tool: price_graph
+  tool_field: lowest_time
   expected: "2026-11-01 00:00"
   answer_field: value_time
   arithmetic: "Old school bond 1Y: 363 points, low = 9384725 at 2026-11-01 00:00"
 - id: 15
   question: "By how many percent did the Death rune move on its 1D graph, from start to end?"
   expected_tool: price_graph
+  tool_field: percent_change
   expected: -2.5
   answer_field: value_percent
   arithmetic: "Death rune 1D: middle 220.0 -> 214.5: -2.500%"
 - id: 16
   question: "What was the biggest single rise of Lobster on the 7D graph, in percent?"
   expected_tool: price_graph
+  tool_field: biggest_rise_percent
   expected: 12.9
   answer_field: value_percent
   arithmetic: "Lobster 7D: 2026-12-23 05:00: middle 70.0 -> 79.0 = 12.857%"
 - id: 17
   question: "When did Iron ore have its biggest drop on the 30D graph?"
   expected_tool: price_graph
+  tool_field: biggest_drop_time
   expected: "2026-12-22 00:00"
   answer_field: value_time
   arithmetic: "Iron ore 30D: 2026-12-22 00:00: middle 61.0 -> 58.0 = -4.918%"
 - id: 18
   question: "How many Feathers were traded over the last 30 days?"
   expected_tool: volume_graph
+  tool_field: total_traded
   expected: 2583092381
   answer_field: value_gp
   arithmetic: "Feather 30D: high amounts 1775530969 + low amounts 807561412"
 - id: 19
   question: "When were Gold bars traded the most over the last 7 days?"
   expected_tool: volume_graph
+  tool_field: busiest_time
   expected: "2026-12-21 18:00"
   answer_field: value_time
   arithmetic: "Gold bar 7D: busiest step 2026-12-21 18:00: 699615 + 364009 = 1063624"
 - id: 20
   question: "What was the busiest amount traded in one step for the Steel cannonball on the 90D graph?"
   expected_tool: volume_graph
+  tool_field: busiest_amount
   expected: 11264681
   answer_field: value_gp
   arithmetic: "Steel cannonball 90D: busiest step 2026-10-21 18:00: 6213964 + 5050717 = 11264681"

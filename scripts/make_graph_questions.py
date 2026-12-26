@@ -19,6 +19,8 @@ LATEST = json.loads((SNAP / "latest.json").read_text("utf-8"))["data"]
 NOW = datetime.fromisoformat(json.loads((SNAP / "meta.json").read_text("utf-8"))["taken_utc"])
 
 # (graph open?, item, range, fact, question)
+# graph open: 0 no, 1 the graph the question is about, or (item, range) of another one.
+# range as a number: that many days of daily averages, the price_change tool.
 PRACTICE = [
     (1, "Abyssal whip", "7D", "high", "What was the highest price?"),
     (1, "Shark", "1D", "low", "What's the lowest it went?"),
@@ -63,8 +65,30 @@ SEALED = [
     (0, "Ghrazi rapier", "90D", "rise_when", "On the 90D chart, when did the Ghrazi rapier make its biggest upward jump?"),
     (0, "Iron ore", "1D", "busy_when", "When was Iron ore trading the busiest in the last 24 hours?"),
 ]
+SEALED_2 = [
+    (0, "Shark", 7, "days", "How much has the price of a Shark changed this past week, in percent to one decimal?"),
+    (0, "Twisted bow", 1, "days", "What percent did the Twisted bow move in the last day? One decimal."),
+    (0, "Ranarr weed", 14, "days", "Percent change of Ranarr weed over two weeks, one decimal?"),
+    (0, "Coal", 90, "days", "Compared with 90 days ago, how many percent is Coal up or down? One decimal."),
+    (0, "Zulrah's scales", 30, "days", "zulrah's scales past month, up or down and by what percent?"),
+    (1, "Blood rune", "7D", "change", "How much has this changed over the past week, in percent?"),
+    (1, "Bandos chestplate", "90D", "change", "Start to finish, what's the percent change here?"),
+    (0, "Magic logs", "1Y", "change", "On the 1Y chart, how many percent did Magic logs change from start to end?"),
+    (("Lobster", "7D"), "Lobster", "90D", "high", "And what was the highest price over the last 90 days?"),
+    (("Shark", "7D"), "Anglerfish", "30D", "low", "What about Anglerfish, what was the lowest price of that on the 30D graph?"),
+    (1, "Ghrazi rapier", "30D", "high_when", "When was this at its most expensive?"),
+    (1, "Feather", "90D", "total", "Add it all up: how many were traded over this graph?"),
+    (1, "Gold bar", "30D", "drop", "What's the steepest one-step fall, in percent?"),
+    (1, "Prayer potion(4)", "7D", "low", "Lowest price on here?"),
+    (1, "Nature rune", "30D", "rise_when", "When did the price shoot up the most?"),
+    (1, "Lobster", "1D", "busy_when", "When were the most of these traded?"),
+    (0, "Steel cannonball", "7D", "high", "What's the most a Steel cannonball cost in the last 7 days?"),
+    (0, "Yew logs", "90D", "low_when", "When were Yew logs at their cheapest over the last 90 days?"),
+    (0, "Death rune", "30D", "busy", "On the 30D graph, how many Death runes were traded in the busiest step?"),
+    (0, "Dragon bones", "7D", "rise", "How big was the largest one-step climb of Dragon bones on the 7D graph, in percent?"),
+]
 FIELD = {"high": "value_gp", "low": "value_gp", "total": "value_gp", "busy": "value_gp",
-         "change": "value_percent", "rise": "value_percent", "drop": "value_percent"}
+         "change": "value_percent", "days": "value_percent", "rise": "value_percent", "drop": "value_percent"}
 
 
 def text(t):
@@ -98,7 +122,17 @@ def tenth(x):
     return r
 
 
+def day_change(item, days):
+    rows = json.loads((SNAP / "timeseries" / f"{NAMES[item]}.json").read_text("utf-8"))["data"]
+    rows = sorted(rows, key=lambda r: r["timestamp"])
+    a, b = ((r["avgHighPrice"] + r["avgLowPrice"]) / 2 for r in (rows[-1 - days], rows[-1]))
+    pct = (b / a - 1) * 100
+    return tenth(pct), f"daily middle {a:.3f} -> {b:.3f}: {pct:.3f}%"
+
+
 def work_out(item, span, fact):
+    if fact == "days":
+        return day_change(item, span)
     rows = rows_in_view(item, span)
     name = f"{item} {span} {fact}"
     if fact in ("high", "low", "high_when", "low_when"):
@@ -144,8 +178,10 @@ def write(path, intro, specs):
         volume = fact in ("total", "busy", "busy_when")
         lines += [f"- id: {i}", f"  question: {json.dumps(question)}"]
         if is_open:
-            lines.append(f"  graph: {{item: {json.dumps(item)}, range: {span}}}")
-        lines += [f"  expected_tool: {'volume_graph' if volume else 'price_graph'}",
+            shown, shown_range = (item, span) if is_open == 1 else is_open
+            lines.append(f"  graph: {{item: {json.dumps(shown)}, range: {shown_range}}}")
+        tool = "volume_graph" if volume else "price_change" if fact == "days" else "price_graph"
+        lines += [f"  expected_tool: {tool}",
                   f"  expected: {json.dumps(value)}",
                   f"  answer_field: {FIELD.get(fact, 'value_time')}",
                   f"  arithmetic: {json.dumps(f'{item} {span}: {note}')}"]
@@ -162,3 +198,6 @@ write(OUT / "graph_practice.yaml",
 write(OUT / "graph_sealed.yaml",
       ["Graph questions, sealed set: committed before any model saw them.",
        "Rule: nothing in the agent is changed to make these pass.", *COMMON], SEALED)
+write(OUT / "graph_sealed_2.yaml",
+      ["Graph questions, second sealed set (2026-12-26): committed before any model saw them.",
+       "Rule: nothing in the agent is changed to make these pass.", *COMMON], SEALED_2)

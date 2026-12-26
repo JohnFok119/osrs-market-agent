@@ -127,7 +127,9 @@ def make_tools(source: PriceSource, watchlist_path: Path | None = None) -> list[
 
     @tool
     def price_change(item: str, lookback_days: int = 7) -> dict:
-        """Percent change of an item's average daily price over the last lookback_days days."""
+        """How much an item's price changed over the last lookback_days days, in percent, from its
+        average price per day. Use this when no graph is open and the question names no graph:
+        a day is 1, a week is 7, a month is 30, and any other number of days works too."""
         m = resolve(item)
         if m is None:
             return not_found(item)
@@ -159,6 +161,7 @@ def make_tools(source: PriceSource, watchlist_path: Path | None = None) -> list[
     @tool
     def price_graph(item: str, time_range: TimeRange = "7D") -> dict:
         """Read the price graph of an item over a time range: 6H, 1D, 7D, 30D, 90D or 1Y.
+        For how much a price changed, use this only when a graph is open or the question names one.
         Returns highest_price and lowest_price with the time each happened, start_price,
         end_price and percent_change from start to end, and the biggest rise and biggest drop
         from one step to the next, in percent, with their times. Times are UTC."""

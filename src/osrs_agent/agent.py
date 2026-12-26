@@ -33,6 +33,8 @@ Rules:
 - Flip margin, ROI and profit for a full buy limit come from the flip_margin tool.
 - Questions about a graph (highest, lowest, biggest rise or drop, and when) come from the
   price_graph tool; amounts traded over a time range come from the volume_graph tool.
+- How much a price changed: with a graph open, or a graph or chart named in the question, use
+  price_graph. Otherwise use price_change with the number of days.
 - If a line says which graph the visitor has open, "it" and "this" mean that item, and use that
   time range unless the question names another.
 - Give tools the full item name, with any part in brackets: "(4)" in "Super restore(4)" is part of

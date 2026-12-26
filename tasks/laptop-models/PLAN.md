@@ -8,7 +8,7 @@ Exam: 80 questions (10 tuned, 30 held-out, 20 sealed, 20 new sealed), 3 runs eac
 
 - [x] **laptop-models-C1 Clear tool rule.** `price_change` and `price_graph` no longer compete: a graph open or named means `price_graph`, any other change over days means `price_change`. Verify: `uv run pytest`.
 - [x] **laptop-models-C2 Second sealed set.** `tests/eval/graph_sealed_2.yaml`, 20 questions, committed (19262f8) before any model saw them. Verify: `uv run pytest tests/test_graph_questions.py`.
-- [ ] **laptop-models-C3 Practice runs.** Each model with thinking on and off, on the practice set and the tuned questions only; pick one way per model. Verify: saved attempts in `results/`.
+- [x] **laptop-models-C3 Practice runs.** Each model with thinking on and off, on the practice set and the tuned questions only; pick one way per model. Verify: saved attempts in `results/`.
 - [ ] **laptop-models-C4 Exam.** 240 answers per model in the picked way. Verify: 480 saved attempts in `results/`, table in `README.md`.
 
 ## Autonomy
@@ -44,10 +44,10 @@ The Admiral allowed practice at the slow speed (2026-12-26): every practice seco
 |---|---|---|---|---|
 | 4b, thinking off | 19/20 | 8/10 | 27/30 | 131 |
 | **4b, thinking on (picked)** | 20/20 | 10/10 | 30/30 | 382 |
-| **9b, thinking off (picked, unless the last round says otherwise)** | 20/20 | 10/10 | 30/30 | 122 |
-| 9b, thinking on | running | | | |
+| **9b, thinking off (picked)** | 20/20 | 10/10 | 30/30 | 122 |
+| 9b, thinking on | 20/20 | 10/10 | 30/30 | 364 |
 
-A tie goes to thinking off, because it writes less. **Exam size** for 240 answers: 4b about 92,000 tokens written, 9b about 29,000; at the throttled speed 3.7 and 3.0 hours. The normal speed is not measured yet.
+A tie goes to thinking off, because it writes less: that decided 9b. Attempts: `results/laptop-practice-qwen3.5-*-runs1.csv`; their seconds are worthless. **Exam size** for 240 answers: 4b about 92,000 tokens written, 9b about 29,000; at the throttled speed 3.7 and 3.0 hours. The normal speed is not measured yet.
 
 **One job:** `scripts/exam_job.sh <practice|exam> <model> <GB free needed> <runs> <think:tag>...` starts its own server and stops it at the end (a background command is stopped after 2 hours; the same line again resumes).
 

@@ -40,6 +40,19 @@ The Admiral allowed practice at the slow speed (2026-12-26): every practice seco
 
 **Round 2** asks all four ways again on the fixed agent; the pick comes from round 2 only.
 
+| Way | Graph practice | Tuned | Total | Tokens written per answer (mean) |
+|---|---|---|---|---|
+| 4b, thinking off | 19/20 | 8/10 | 27/30 | 131 |
+| **4b, thinking on (picked)** | 20/20 | 10/10 | 30/30 | 382 |
+| **9b, thinking off (picked, unless the last round says otherwise)** | 20/20 | 10/10 | 30/30 | 122 |
+| 9b, thinking on | running | | | |
+
+A tie goes to thinking off, because it writes less. **Exam size** for 240 answers: 4b about 92,000 tokens written, 9b about 29,000; at the throttled speed 3.7 and 3.0 hours. The normal speed is not measured yet.
+
+**One job:** `scripts/exam_job.sh <practice|exam> <model> <GB free needed> <runs> <think:tag>...` starts its own server and stops it at the end (a background command is stopped after 2 hours; the same line again resumes).
+
+**Quiet window for the exam (the Admiral, 2026-12-26):** when practice is done, request `cpu` as well (holder `osrs-website`), one model per window, release `cpu` between the two. Look at the clock under load first. Over about two hours for one model: tell the Admiral, split by run. The pass mark and the questions do not change to fit the window.
+
 ## Review of pull request 3 (Gemini Neon, 2026-12-26): fixed on this branch
 
 - **Start, end and percent change** use the first and last moment when both sides traded. Before, a one-sided live point moved the price by half the spread: Magic logs 6H said 686 and +0.3%, now 700 and +2.3%.

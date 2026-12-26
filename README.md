@@ -45,6 +45,31 @@ All of this is plain Python (`market.py`), not left to the model.
 
 ## Eval
 
+### Qwen3.5 4B and 9B on the laptop, 2026-12-26 (commit 4a85260, current agent code)
+
+480 answers: 80 questions, 3 runs each, per model. **Speed not measured**: the laptop's graphics card was held at about a fifth of its clock (300 of 1560 MHz) the whole time, so no seconds are given. The suggested pass mark is 95% right and a median under 10 seconds, so for both models the result is **not decided**.
+
+| question set | `qwen3.5:4b`, thinking on | `qwen3.5:9b`, thinking off |
+|---|---|---|
+| 20 newest sealed graph questions | 59/60 | 56/60 |
+| 20 first sealed graph questions | 59/60 | 59/60 |
+| 30 held-out questions | 83/90 | 89/90 |
+| 10 tuned questions | 27/30 | 30/30 |
+| all 80 | **228/240 (95.0%)** | **234/240 (97.5%)** |
+| tokens written per answer, mean | 364 | 118 |
+
+- The agent, the prompts and the thinking choice were committed before the first sealed question and not changed after it. The newest sealed set ([`graph_sealed_2.yaml`](tests/eval/graph_sealed_2.yaml)) had not been seen by any model; it is the cleanest of the four. Held-out 21 and 22 are no longer a clean test, because a tool rule was written after seeing them fail.
+- Thinking on or off was chosen from one practice run of 30 questions per way (4b: 27 off, 30 on; 9b: 30 both ways, so the one that writes less). That is a small sample.
+- 4b called the right tool every time. In 10 of its 12 misses the right number is in its sentence, but it filled in the form as another kind of answer (a refusal for a margin of 0, a percent or a time instead of the amount). They count as misses.
+- 9b's misses: price graph and daily averages mixed up (3), a wrong 90-day high (1), the price graph opened for a trade amount (1), a tool call Ollama could not read three times in a row (1).
+- Both models run with `presence_penalty` 0 instead of Ollama's default of 1.5 for them.
+- Every attempt: [4b](results/laptop-exam-qwen3.5-4b-think-runs3.csv), [9b](results/laptop-exam-qwen3.5-9b-nothink-runs3.csv). The `seconds` column is from the slowed card. Practice: `results/laptop-practice-qwen3.5-*.csv`.
+
+```
+scripts/exam_job.sh exam qwen3.5-precise:9b 5 3 0:9b-exam
+scripts/measure_speed.sh qwen3.5-precise:9b 0 9b
+```
+
 ### Graph reading, 2026-12-25 (commit 35ca304)
 
 180 answers, 177 correct (98.3%): `qwen3:4b` on a laptop GPU (Quadro RTX 4000 Max-Q), 3 runs per question.
@@ -65,7 +90,7 @@ All of this is plain Python (`market.py`), not left to the model.
 uv run python -m osrs_agent.eval --snapshot graph --questions tests/eval/graph_sealed.yaml --runs 3
 ```
 
-### Final check and a bigger model, 2026-12-25 (commit 589a16e, current agent code)
+### Final check and a bigger model, 2026-12-25 (commit 589a16e)
 
 After the 180 answers, `qwen3:8b` took the same 60 questions and got only 30: it leaves out answer fields that do not apply, the form demanded them, and it looped until the call limit. It also sent `item` to `find_item`, whose input was called `name`. Both were faults in this repo and were fixed. Then both models took all 60 questions again, once each:
 

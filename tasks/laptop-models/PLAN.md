@@ -9,7 +9,8 @@ Exam: 80 questions (10 tuned, 30 held-out, 20 sealed, 20 new sealed), 3 runs eac
 - [x] **laptop-models-C1 Clear tool rule.** `price_change` and `price_graph` no longer compete: a graph open or named means `price_graph`, any other change over days means `price_change`. Verify: `uv run pytest`.
 - [x] **laptop-models-C2 Second sealed set.** `tests/eval/graph_sealed_2.yaml`, 20 questions, committed (19262f8) before any model saw them. Verify: `uv run pytest tests/test_graph_questions.py`.
 - [x] **laptop-models-C3 Practice runs.** Each model with thinking on and off, on the practice set and the tuned questions only; pick one way per model. Verify: saved attempts in `results/`.
-- [ ] **laptop-models-C4 Exam.** 240 answers per model in the picked way. Verify: 480 saved attempts in `results/`, table in `README.md`.
+- [x] **laptop-models-C4 Exam.** 240 answers per model in the picked way. Verify: 480 saved attempts in `results/`, table in `README.md`.
+- [ ] **laptop-models-C5 Speed.** When the card is back at normal speed, `scripts/measure_speed.sh` for each model on practice questions; then pass or fail. Verify: `card while working` shows far more than 300 MHz.
 
 ## Autonomy
 Johnny 2026-12-26: "go test the two laptop models", "keep going until both models are fully tested".
@@ -19,6 +20,13 @@ Johnny 2026-12-26: "go test the two laptop models", "keep going until both model
 - gate: opened by the Admiral 2026-12-26 after the pull request 3 review. C4 may start once the review fixes are in, the full offline suite passes, C3 is done and the card is free and cool
 - stop when: C3 and C4 ticked and `uv run pytest` passes
 - ping the Admiral for: a blocker, a resource conflict, or all work done
+
+## For Johnny
+
+1. **Get the card back to speed:** unplug the charger and plug it back in, then restart the laptop if that does not help (only when no other chat has a long run going).
+2. **4b's answer kinds:** 10 of its 12 misses say the right number and fill in the wrong kind of form. A fix is likely small, but it comes after seeing the exam, so it needs a new sealed set to prove it. Yes or no?
+3. **9b mixes up price graph and daily averages** when a question fits both (3 of its 6 misses). Same rule: a fix needs a new sealed set.
+4. Rented models: still his decision.
 
 ## Practice (C3)
 
@@ -67,6 +75,8 @@ A tie goes to thinking off, because it writes less: that decided 9b. Attempts: `
 - **What fits the facts:** the card's own counter shows 19 hours 12 minutes of slowdown at 9:11 AM, which is all the time since the laptop restarted on 2026-12-25 at 1:59 PM; Windows logged the power source changing at 2:04 and 2:05 PM. The runs before the restart were fast. Not proven.
 - **For Johnny:** unplug the charger, plug it back in, then restart the laptop if that does not help. Then `scripts/measure_speed.sh qwen3.5-precise:9b 0 9b` and `... qwen3.5-precise:4b 1 4b` give the real seconds.
 - **9b, thinking off: 234 of 240 right (97.5%), speed not measured, so not decided.** Newest sealed set 56/60 (93.3%), first sealed set 59/60, held-out 89/90, tuned 30/30; runs 76, 80 and 78 of 80. Attempts: `results/laptop-exam-qwen3.5-9b-nothink-runs3.csv`. Ran 9:10 to about 11:25 AM on the `gpu` lease alone, frozen commit `4a85260`.
+- **4b, thinking on: 228 of 240 right (exactly 95.0%), speed not measured, so not decided.** Newest sealed set 59/60 (98.3%), first sealed set 59/60, held-out 83/90, tuned 27/30; 76 of 80 in every run. Right tool in all 240. Attempts: `results/laptop-exam-qwen3.5-4b-think-runs3.csv`. Ran 11:26 AM to about 2:35 PM, same frozen commit.
+- **4b misses, nothing changed:** right number said, wrong kind of form in 10 (held-out 4 three times: refusal for a margin of 0; held-out 6 three times: percent instead of -81 gp; tuned 2 once: percent; tuned 4: refusal; sealed2 14 and sealed1 14: the time instead of the price); tuned 2 once more with only the percent; held-out 13 asked for volumes until the call limit.
 - **9b misses, for Johnny to decide on, nothing changed:** price graph and daily averages mixed up (sealed2 5 twice, sealed2 6); 110 instead of 112 for a 90-day high (sealed2 9); price graph opened for a trade amount (sealed1 10); a tool call Ollama could not read three times in a row (held-out 4).
 
 ## Review of pull request 3 (Gemini Neon, 2026-12-26): fixed on this branch
